@@ -1,0 +1,2832 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IoT Live Simulator</title>
+<meta name="claude:search" content="A drag-and-drop ESP32 wiring simulator for IoT courses and exams. Place a microcontroller, sensors and actuators, wire them pin to pin, and run an Arduino-style sketch that reacts to the real wiring: voltage limits, pull-ups, floating pins, sensor timing and short circuits. Click any part to see its properties. Also called a virtual breadboard or circuit simulator.">
+<style>
+:root{--bg:#0b1020;--panel:#111827;--panel2:#0f172a;--line:#1f2937;--txt:#e5e7eb;--mut:#9ca3af;--dim:#64748b;--em:#10b981;--cy:#38bdf8;--am:#f59e0b;--rose:#fb7185}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:#1f2937;border:1px solid #374151;border-radius:8px;padding:5px 10px;font-weight:600;font-size:12px}
+button:hover{border-color:#4b5563}
+button:disabled{opacity:.45;cursor:not-allowed}
+textarea,select{background:#060912;border:1px solid #374151;border-radius:6px;padding:6px 8px}
+input[type=range]{width:100%}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--line);background:#0d1424;position:sticky;top:0;z-index:20}
+h1{font-size:15px;margin:0}
+header p{margin:0;color:var(--mut);font-size:11px}
+.tools{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.pill{font:11px ui-monospace,monospace;padding:3px 9px;border-radius:999px;border:1px solid #374151;color:var(--mut)}
+.pill.ok{color:#6ee7b7;border-color:#10b98166}
+.pill.bad{color:#fda4af;border-color:#f43f5e88;background:#4c051940}
+.layout{display:grid;grid-template-columns:250px 1fr 340px;gap:10px;padding:10px;min-height:calc(100vh - 150px)}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}
+.card h2{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:0 0 8px}
+.pal{display:flex;flex-direction:column;gap:6px}
+.ptabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.ptab{font-size:11px;padding:4px 7px}
+.ptab.on{border-color:#38bdf8;color:#e0f2fe}
+.pgroup{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#64748b;margin:8px 0 2px}
+.pitem{display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--panel2);border:1px solid #1f2937;border-radius:8px;padding:7px 9px;cursor:grab;user-select:none}
+.pitem:hover{border-color:#334155}
+.pitem small{display:block;color:var(--dim);font-size:10px}
+.pitem.off{opacity:.4;cursor:not-allowed}
+.plus{font-weight:800;color:var(--em)}
+#stageWrap{position:relative;min-width:0;height:660px;display:flex;flex-direction:column}
+#stageScroll{position:relative;flex:1 1 0;min-height:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0a0f1d}
+.rz{position:absolute;width:16px;height:16px;background:#38bdf8;border:2px solid #0f172a;border-radius:4px;z-index:6}
+.rz[data-dir=nw]{left:-8px;top:-8px;cursor:nwse-resize}
+.rz[data-dir=se]{right:-8px;bottom:-8px;cursor:nwse-resize}
+.rz[data-dir=ne]{right:-8px;top:-8px;cursor:nesw-resize}
+.rz[data-dir=sw]{left:-8px;bottom:-8px;cursor:nesw-resize}
+#stage{width:100%;height:100%;display:block;touch-action:none}
+.hint{font-size:11px;color:var(--mut);margin:0 0 6px}
+.banner{display:none;position:absolute;left:10px;right:10px;top:10px;padding:10px 12px;border-radius:10px;background:#4c0519e6;border:1px solid #f43f5e;color:#fecdd3;font-size:12px;z-index:3}
+.props h3{margin:0 0 4px;font-size:15px}
+.props .sub{color:var(--mut);font-size:11px;margin-bottom:8px}
+.props .info{font-size:12px;color:#cbd5e1;background:var(--panel2);border-radius:8px;padding:8px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:8px}
+td,th{padding:4px 5px;border-bottom:1px solid #1f2937;text-align:left;vertical-align:top}
+th{color:var(--mut);font-weight:600}
+.ok{color:#6ee7b7}.bad{color:#fda4af}.dim{color:var(--dim)}
+.lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:6px}
+.lbl b{color:#fff;font-weight:600}
+.bottom{display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr;gap:10px;padding:0 10px 14px}
+@media(max-width:1100px){.bottom{grid-template-columns:1fr}}
+.code{width:100%;height:280px;resize:vertical;font:12px/1.5 ui-monospace,monospace;color:#d1fae5;tab-size:2}
+.serial{background:#060912;border:1px solid var(--line);border-radius:8px;height:280px;overflow:auto;padding:8px;font:11px ui-monospace,monospace}
+.serial div{white-space:pre-wrap}
+.serial i{color:#475569;font-style:normal;margin-right:6px}
+.warns{background:#060912;border:1px solid var(--line);border-radius:8px;height:280px;overflow:auto;padding:8px;font-size:12px}
+.warns div{padding:5px 7px;border-radius:6px;margin-bottom:5px;background:#1c1917;border:1px solid #78350f;color:#fde68a}
+.warns .e{background:#1f0a10;border-color:#7f1d1d;color:#fecdd3}
+.warns .n{color:var(--dim)}
+.port{cursor:crosshair}
+.port:hover{stroke:#fff;stroke-width:2}
+.port.pend{stroke:var(--am);stroke-width:3}
+.part{cursor:grab}
+.part.sel>rect.frame{stroke:var(--cy);stroke-width:2.5}
+.hold{cursor:pointer}
+.wire{cursor:pointer}
+.wire.sel{stroke-width:5!important}
+.tx{font:10px ui-monospace,monospace;fill:#cbd5e1;pointer-events:none}
+.tx2{font:9px ui-monospace,monospace;fill:#94a3b8;pointer-events:none}
+.tx.big{font-size:12px;font-weight:700;fill:#fff}
+.btnrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+.danger{border-color:#7f1d1d;color:#fecaca}
+.big{padding:9px 16px;font-size:14px}
+.overlay{position:fixed;inset:0;background:rgba(2,6,23,.78);display:flex;align-items:center;justify-content:center;z-index:100;padding:16px}
+.overlay[hidden]{display:none}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;width:min(440px,100%);box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.mbox h2,.mbox h3{margin:0 0 6px;font-size:18px;color:var(--txt);text-transform:none;letter-spacing:0}
+.mbox p{color:var(--mut);margin:0 0 14px;font-size:13px;font-weight:500}
+.mbox label{display:block;font-size:13px;font-weight:600;color:var(--txt);margin-bottom:12px}
+.mbox input{display:block;width:100%;margin-top:5px;padding:9px 11px;border-radius:8px;font-size:14px;font-weight:500;color:var(--txt);background:var(--panel2);border:1px solid #4b5563}
+.mbox input::placeholder{color:var(--dim)}
+.mbox .err{color:#fda4af;min-height:18px}
+.mbox .btnrow{justify-content:flex-end}
+.pname{font:700 11px system-ui,sans-serif;fill:#e2e8f0;pointer-events:none}
+.pwr{pointer-events:none}
+.ps-meta{width:100%;border-collapse:collapse;margin:8px 0}
+.ps-meta th,.ps-meta td{border:1px solid #999;padding:4px 6px;text-align:left;font-size:11px}
+.ps-meta th{width:18%;background:#f1f5f9}
+#printSheet{display:none;color:#000;background:#fff;font:12px/1.4 system-ui,sans-serif;padding:8px}
+#printSheet h1{font-size:18px;margin:0 0 4px}
+#printSheet h2{font-size:14px;margin:14px 0 6px;border-bottom:1px solid #999;padding-bottom:3px}
+#printSheet h3{font-size:12px;margin:8px 0 3px}
+#printSheet pre{white-space:pre-wrap;font:10px/1.35 ui-monospace,monospace;border:1px solid #999;padding:6px;margin:4px 0;background:#f8fafc;color:#000}
+.ps-small{font-size:11px;margin:3px 0}
+.ps-foot{margin-top:14px;border-top:1px solid #999;padding-top:4px}
+.sheet-sec{break-inside:avoid}
+/* MQTT broker panel */
+.mqin{display:block;width:100%;margin:4px 0 8px;padding:7px 9px;border-radius:6px;font-size:13px;color:var(--txt);background:var(--panel2);border:1px solid #4b5563}
+body.light .mqin{background:#ffffff;border-color:#cbd5e1;color:#0f172a}
+.mqsub{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 8px;margin-bottom:6px;font-size:12px}
+.ps-log{width:100%;border-collapse:collapse;font-size:10px}
+.ps-log th,.ps-log td{border:1px solid #999;padding:3px 4px;vertical-align:top;text-align:left}
+.ps-log td.pre{white-space:pre-wrap;word-break:break-word}
+@media print{
+  body{background:#fff !important;color:#000 !important}
+  body>*:not(#printSheet){display:none !important}
+  #printSheet{display:block}
+  @page{size:A4 portrait;margin:12mm}
+}
+/* device name field in Properties: readable text in both themes */
+#pname{display:block;width:100%;margin:4px 0 8px;padding:7px 9px;border-radius:6px;font-size:13px;font-weight:600;color:var(--txt);background:var(--panel2);border:1px solid #4b5563}
+body.light #pname{background:#ffffff;border-color:#cbd5e1;color:#0f172a}
+/* student identity strip */
+.idstrip{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px 22px;font-size:13px;font-weight:600;color:var(--txt);padding:2px 0 8px;border-bottom:1px solid var(--line)}
+.idstrip span{white-space:nowrap}
+.idstrip b{color:var(--cy);font-weight:700;margin-right:6px}
+body.light{--bg:#eef2f7;--panel:#ffffff;--panel2:#f8fafc;--line:#cbd5e1;--txt:#0f172a;--mut:#475569;--dim:#64748b;--em:#059669;--cy:#0369a1;--am:#b45309}
+body.light header{background:#ffffff}
+body.light button{background:#ffffff;border-color:#cbd5e1;color:#0f172a}
+body.light button:hover{border-color:#64748b;background:#f1f5f9}
+body.light textarea,body.light select,body.light input{background:#ffffff;border-color:#cbd5e1;color:#0f172a}
+body.light .pill{border-color:#cbd5e1;color:#334155}
+body.light .pill.ok{color:#047857;border-color:#6ee7b7}
+body.light .pill.bad{color:#be123c;background:#fff1f2}
+body.light #stageScroll{background:#f8fafc}
+body.light #grid path{stroke:#cbd5e1}
+body.light .pitem{background:#f8fafc;border-color:#e2e8f0}
+body.light .pname{fill:#0f172a}
+body.light .props .info{color:#334155}
+body.light .code{background:#ffffff;color:#065f46}
+body.light .serial,body.light .warns{background:#ffffff}
+body.light .serial i{color:#94a3b8}
+body.light .warns div{background:#fffbeb;border-color:#fcd34d;color:#78350f}
+body.light .warns .e{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+body.light .banner{background:#fff1f2;color:#9f1239;border-color:#fda4af}
+body.light .ok{color:#047857}
+body.light .bad{color:#be123c}
+body.light .hint{color:#475569}
+body.light .ptab.on{border-color:#0369a1;color:#0c4a6e;background:#e0f2fe}
+body.light .lbl b{color:#0f172a}
+body.light .props h3{color:#0f172a}
+</style>
+</head>
+<body class="light">
+<header>
+  <div class="idstrip" id="idStrip" hidden></div>
+  <div>
+    <h1>IoT Live Simulator</h1>
+    <p>Wire real parts to an ESP32. The sketch only sees what the wiring and the electronics allow.</p>
+  </div>
+  <div class="tools">
+    <button id="undoBtn" title="Undo (Ctrl+Z)" disabled>↶ Undo</button><button id="redoBtn" title="Redo (Ctrl+Y)" disabled>↷ Redo</button>
+    <span class="pill" id="statePill">Running</span>
+    <button id="runBtn">Pause</button>
+    <button id="speedBtn">1x</button>
+    <button id="resetBtn" title="Power cycle: keeps the wiring, restarts the board">Power cycle</button>
+    <button id="clearWiresBtn">Clear wires</button>
+    <button id="zoomOutBtn" title="Smaller work area">−</button><span class="pill mono" id="zoomPill">100%</span><button id="zoomInBtn" title="Bigger work area">+</button><button id="zoomFitBtn">Fit</button>
+    <button id="soundBtn" title="Let the buzzer make sound (needs one click, browsers block audio until then)">Sound: off</button>
+    <span class="pill mono" id="clock">t = 0.0 s</span>
+    <span class="pill" id="whoPill">Not started</span>
+    <button id="themeBtn">Dark mode</button>
+    <button id="fsBtn">Full screen</button>
+    <button id="printBtn" title="Print report: saves the full A4 portrait PDF report (name, circuit, sketches, console, activity log, IP, date and time)">Print report</button>
+    <button id="exitBtn" class="danger">Exit</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- LEFT: parts portal -->
+  <aside class="card">
+    <h2>Parts (drag onto the board)</h2>
+    <div class="pal" id="palette"></div>
+  </aside>
+
+  <!-- CENTER: canvas -->
+  <section id="stageWrap">
+    <p class="hint">Drag a part from the left into the grey area. Click a pin, then another pin, to connect a wire. Click a wire or a part to see its properties. Press Delete to remove the selected item. Esc cancels a wire.</p>
+    <div id="stageScroll">
+    <svg id="stage" viewBox="-500 -300 1000 620" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0 L0 0 0 20" fill="none" stroke="#1e293b" stroke-width="0.6"/></pattern>
+      </defs>
+      <rect x="-500" y="-300" width="2000" height="1240" fill="url(#grid)"/>
+      <g id="layerParts"></g>
+      <g id="layerWires"></g>
+    </svg>
+    <div class="banner" id="banner"></div>
+    </div>
+    <div class="rz" data-dir="nw"></div><div class="rz" data-dir="ne"></div><div class="rz" data-dir="sw"></div><div class="rz" data-dir="se"></div>
+  </section>
+
+  <!-- RIGHT: properties and checklist -->
+  <aside class="card props" id="props">
+    <h2>Properties</h2>
+    <div id="propBody"><p class="dim">Click a part or a wire to see its properties.</p></div>
+  </aside>
+</div>
+
+<div class="bottom">
+  <div class="card">
+    <h2 id="sketchTitle">Sketch (ESP32 firmware)</h2>
+    <textarea class="code" id="code" spellcheck="false"></textarea>
+    <div class="btnrow"><button id="loadStarterBtn">Reset to starter sketch</button></div>
+  </div>
+  <div class="card">
+    <h2>Serial monitor (115200 baud)</h2>
+    <div class="serial" id="serial"></div>
+  </div>
+  <div class="card">
+    <h2>Electrical warnings</h2>
+    <div class="warns" id="warns"></div>
+  </div>
+  <div class="card">
+    <h2>Activity log <span class="dim">(separate record)</span></h2>
+    <div class="btnrow" style="margin:0 0 6px"><button id="logCsvBtn">Save log (.csv)</button></div>
+    <div class="serial" id="actlog"></div>
+  </div>
+</div>
+
+<div class="overlay" id="landing">
+  <div class="mbox">
+    <h2>IoT Live Simulator</h2>
+    <p>Enter your details before you start. They appear on the printed report and in the activity log.</p>
+    <label>Name<input id="inName" autocomplete="off" maxlength="80"></label>
+    <label>Registration number<input id="inReg" autocomplete="off" maxlength="30"></label>
+    <label>Project title<input id="inProject" autocomplete="off" maxlength="120"></label>
+    <label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="inTest" style="width:auto;margin:0"> Test mode (opens the lab in full screen)</label>
+    <p class="err" id="landErr"></p>
+    <div class="btnrow"><button id="startBtn" class="big">Start lab</button></div>
+  </div>
+</div>
+<div class="overlay" id="exitModal" hidden>
+  <div class="mbox">
+    <h3>Do you want to continue exiting?</h3>
+    <p>Leaving closes the lab. Print the screen report and save the activity log first if you need them. The circuit is not kept after you leave.</p>
+    <div class="btnrow"><button id="exitNo" class="big">No, keep working</button><button id="exitYes" class="big danger">Yes, exit</button></div>
+  </div>
+</div>
+<div class="overlay" id="reloadModal" hidden>
+  <div class="mbox">
+    <h3>Do you want to continue refreshing?</h3>
+    <p>Refreshing restarts the lab. Print the screen report and save the activity log first if you need them. The circuit is not kept after a refresh.</p>
+    <div class="btnrow"><button id="reloadNo" class="big">No, keep working</button><button id="reloadYes" class="big danger">Yes, refresh</button></div>
+  </div>
+</div>
+<div class="overlay" id="ended" hidden>
+  <div class="mbox">
+    <h2>Session ended</h2>
+    <p id="endSummary"></p>
+    <div class="btnrow"><button id="newSessionBtn" class="big">Start a new session</button></div>
+  </div>
+</div>
+<div id="printSheet"></div>
+
+<script>
+// ============================================================================
+// 1. HARDWARE DEFINITIONS
+// ============================================================================
+const NS = 'http://www.w3.org/2000/svg';
+const BOARD_W = 220, BOARD_H = 376;
+const UNO_W = 340, UNO_H = 200;
+const ADC_PINS = [0,2,4,12,13,14,15,25,26,27,32,33,34,35,36,39];
+const BOARD_PORTS = (() => {
+  const L = ['3V3','GPIO36','GPIO39','GPIO34','GPIO35','GPIO32','GPIO33','GPIO25','GPIO26','GPIO27','GPIO14','GPIO12','GPIO13','GND'];
+  const R = ['VIN','GND2','GPIO23','GPIO22','GPIO21','GPIO19','GPIO18','GPIO5','GPIO17','GPIO16','GPIO4','GPIO2','GPIO15','GPIO0'];
+  const out = [];
+  L.forEach((id, i) => out.push({ id, x: 0, y: 44 + i * 24 }));
+  R.forEach((id, i) => out.push({ id, x: BOARD_W, y: 44 + i * 24 }));
+  out.push({ id: 'USB5V', x: 60, y: BOARD_H }, { id: 'USBGND', x: 100, y: BOARD_H });   // USB socket on the bottom edge
+  return out;
+})();
+// Arduino UNO R4 WiFi: digital headers on the top edge, analog and power on the bottom
+const UNO_PORTS = (() => {
+  const out = [];
+  for (let i = 0; i <= 13; i++) out.push({ id: 'D' + i, x: 14 + i * 22, y: 0 });
+  ['A0','A1','A2','A3','A4','A5','5V','3V3','VIN','GND','GND2'].forEach((id, i) => out.push({ id, x: 14 + i * 28, y: UNO_H }));
+  out.push({ id: 'USB5V', x: UNO_W, y: 40 }, { id: 'USBGND', x: UNO_W, y: 70 });       // USB-C socket on the right edge
+  return out;
+})();
+function boardLabel(id){
+  if (id === 'GND2') return 'GND';
+  if (id === 'USB5V') return 'USB+';
+  if (id === 'USBGND') return 'USB−';
+  return id.startsWith('GPIO') ? id.slice(4) : id;
+}
+const SUPPLY = /^(psu\d*|pc\d*|laptop\d*|adaptor\d*)\.(5V|3V3|GND)$/;
+const EXT = /^((psu|pc|laptop|adaptor)\d*\.(5V|3V3)|psu\d*\.(1V8|9V|12V))$/;   // external power (a source, not a board's own pin)
+// a power output is live only if its source is on (a switched-off power source has no 5 V or 3.3 V)
+function liveSupply(key){
+  if (!EXT.test(key)) return false;
+  const part = partById(key.split('.')[0]);
+  return !part || part.type !== 'psu' || (Number(part.p.on) === 1 && !part.p.tripped);
+}
+const PSU_EXTRA = /^psu\d*\.(1V8|9V|12V)$/;   // the bench supply's extra outputs
+const isBoard = p => !!p && (p.type === 'esp' || p.type === 'uno');
+// any board pin key, e.g. "esp.GPIO26", "esp2.3V3", "uno.D13", "uno.A0"
+const BK = /^((?:esp|uno)\d*)\.(GPIO\d+|D\d+|A\d+|3V3|5V|VIN|GND2?)$/;
+function pinName(type, n){ return type === 'uno' ? (n >= 14 ? 'A' + (n - 14) : 'D' + n) : 'GPIO' + n; }
+function pkey(boardId, n){ const b = partById(boardId); return boardId + '.' + pinName(b ? b.type : 'esp', Number(n)); }
+// key -> { board, pin } where pin is the number the sketch uses (A0 = 14 on the UNO)
+function pinKeyOf(key){
+  const m = /^((?:esp|uno)\d*)\.(GPIO|D|A)(\d+)$/.exec(key);
+  if (!m) return null;
+  const n = Number(m[3]);
+  return { board: m[1], pin: m[2] === 'A' ? 14 + n : n };
+}
+
+const YESNO = label => ({ label, def: 0, choices: [[0, 'no'], [1, 'yes']] });
+const SPEC = {};
+SPEC.esp = { name: 'ESP32 DevKit', w: BOARD_W, h: BOARD_H, ports: BOARD_PORTS,
+  info: 'A microcontroller with WiFi and Bluetooth. Its GPIO pins are 3.3 V logic: 5 V on a pin damages it. Its ADC reads 0 to 4095. Several boards can be on the canvas, each with its own sketch and pins.' };
+SPEC.uno = { name: 'Arduino UNO R4 WiFi', w: UNO_W, h: UNO_H, ports: UNO_PORTS,
+  info: 'A 5 V logic microcontroller with WiFi and Bluetooth Low Energy (the radio is a separate module; classic Bluetooth is not on this board, so check the datasheet). Pins D0 to D13 and analog A0 to A5, read with a 14-bit ADC (0 to 16383). Power sensors from its 5V or 3V3 pin.' };
+SPEC.dht = { name: 'DHT temperature + humidity sensor', w: 130, h: 96,
+  ports: [{id:'VCC',x:22,y:96},{id:'DATA',x:65,y:96},{id:'GND',x:108,y:96}],
+  info: 'Digital temperature and humidity sensor. It sends one packet on a single DATA wire. The DHT11 (the kit sensor) is ±2 °C and whole numbers. The DHT22 is ±0.5 °C and 0.1 steps. Both need a pull-up from DATA to the supply and at most one read every 2 seconds.',
+  ctl: [{key:'temp',label:'Room temperature (set by you)',min:-5,max:50,step:1,unit:' °C'},{key:'hum',label:'Humidity',min:0,max:100,step:1,unit:' %'}],
+  opts: { model: { label: 'Model', def: 'DHT11', choices: [['DHT11', 'DHT11 (±2 °C, whole degrees)'], ['DHT22', 'DHT22 (±0.5 °C, 0.1 steps)']] } } };
+SPEC.pot = { name: 'Potentiometer', w: 100, h: 100,
+  ports: [{id:'VCC',x:22,y:100},{id:'WIPER',x:50,y:100},{id:'GND',x:78,y:100}],
+  info: 'A variable voltage divider. Turning the knob moves the wiper voltage. It stands in for analog sensors such as a soil probe in the simulator.',
+  ctl: [{key:'pos',label:'Knob position',min:0,max:100,unit:' %'}] };
+SPEC.ldr = { name: 'LDR light sensor module', w: 100, h: 100,
+  ports: [{id:'VCC',x:22,y:100},{id:'AO',x:50,y:100},{id:'GND',x:78,y:100}],
+  info: 'A light-dependent resistor on a module. Its analog output rises with brightness. It responds slowly and changes with temperature.',
+  ctl: [{key:'lux',label:'Light',min:0,max:1000,unit:' lux'}] };
+SPEC.soil = { name: 'Soil moisture probe (capacitive)', w: 100, h: 100,
+  ports: [{id:'VCC',x:22,y:100},{id:'AO',x:50,y:100},{id:'GND',x:78,y:100}],
+  info: 'Measures water content of the soil from its capacitance. The reading is an analog voltage. The same voltage means different moisture in different soils, so it must be calibrated in dry air and in water.',
+  ctl: [{key:'moisture',label:'Soil wetness',min:0,max:100,unit:' %'}] };
+SPEC.sound = { name: 'Sound module (microphone)', w: 120, h: 100,
+  ports: [{id:'VCC',x:18,y:100},{id:'AO',x:46,y:100},{id:'DO',x:74,y:100},{id:'GND',x:102,y:100}],
+  info: 'An electret microphone module. AO is an analog level. DO goes HIGH when the level passes a threshold you set with the trimmer. It measures loudness, not speech.',
+  ctl: [{key:'level',label:'Sound level',min:0,max:100,unit:' %'},{key:'thr',label:'Digital threshold',min:0,max:100,unit:' %'}],
+  drive: (p, port) => port === 'DO' && powered(p.id) ? (p.p.level > p.p.thr ? 1 : 0) : null };
+SPEC.btn = { name: 'Push button', w: 70, h: 70,
+  ports: [{id:'A',x:18,y:70},{id:'B',x:52,y:70}],
+  info: 'A switch. While pressed it joins pin A to pin B. Only the wiring decides what that means: B to GND makes the pin read LOW when pressed. With no pull-up, an unconnected pin floats and reads randomly.' };
+SPEC.hc = { name: 'HC-SR04 sonar distance', w: 130, h: 90,
+  ports: [{id:'VCC',x:18,y:90},{id:'TRIG',x:50,y:90},{id:'ECHO',x:82,y:90},{id:'GND',x:114,y:90}],
+  info: 'Sends a short ultrasonic burst on TRIG, then ECHO goes HIGH for the round trip. Distance in cm ≈ echo time in µs ÷ 58. ECHO is 5 V: on an ESP32 pin it needs a voltage divider (two resistors). On the UNO R4 (5 V logic) it connects directly.',
+  ctl: [{key:'dist',label:'Distance to object',min:2,max:400,unit:' cm'}] };
+SPEC.pir = { name: 'PIR motion sensor (HC-SR501)', w: 100, h: 100,
+  ports: [{id:'VCC',x:22,y:100},{id:'OUT',x:50,y:100},{id:'GND',x:78,y:100}],
+  info: 'Reacts to changes in infrared from warm bodies. OUT goes HIGH for a set time after motion. It misses a person standing still. The simulator sets motion for you; it does not model the one-minute settle time.',
+  opts: { motion: YESNO('Motion in view') },
+  drive: (p, port) => port === 'OUT' && powered(p.id) ? (Number(p.p.motion) ? 1 : 0) : null };
+SPEC.ir = { name: 'IR obstacle module', w: 90, h: 80,
+  ports: [{id:'VCC',x:22,y:80},{id:'OUT',x:45,y:80},{id:'GND',x:68,y:80}],
+  info: 'Sends infrared and reads what bounces back. OUT goes LOW when an object is close (active LOW). Dark or shiny surfaces reflect differently.',
+  opts: { obstacle: YESNO('Object in front') },
+  drive: (p, port) => port === 'OUT' && powered(p.id) ? (Number(p.p.obstacle) ? 0 : 1) : null };
+SPEC.touch = { name: 'Capacitive touch pad', w: 90, h: 80,
+  ports: [{id:'VCC',x:22,y:80},{id:'OUT',x:45,y:80},{id:'GND',x:68,y:80}],
+  info: 'OUT goes HIGH while a person touches the pad. It can also trigger through thin material.',
+  opts: { touched: YESNO('Being touched') },
+  drive: (p, port) => port === 'OUT' && powered(p.id) ? (Number(p.p.touched) ? 1 : 0) : null };
+SPEC.led = { name: 'LED', w: 50, h: 70,
+  ports: [{id:'+',x:16,y:70},{id:'-',x:34,y:70}],
+  info: 'Lights when + is HIGH and − reaches GND. It needs a series resistor (220 Ω is a common choice), or it burns out when lit. PWM from analogWrite sets its brightness.',
+  opts: { color: { label: 'Colour', def: 'red', choices: [['red','red'],['green','green'],['yellow','yellow'],['blue','blue'],['white','white']] } } };
+SPEC.buzz = { name: 'Buzzer module', w: 70, h: 70,
+  ports: [{id:'+',x:18,y:70},{id:'-',x:52,y:70}],
+  info: 'An active buzzer has its own oscillator: power it HIGH and it beeps. A passive buzzer needs tone(pin, frequency) to make a sound. Check the module type before coding.',
+  opts: { kind: { label: 'Type', def: 'active', choices: [['active','active (beeps when HIGH)'],['passive','passive (needs tone())']] } } };
+SPEC.rgb = { name: 'RGB LED (KY-016)', w: 120, h: 90,
+  ports: [{id:'R',x:20,y:90},{id:'G',x:50,y:90},{id:'B',x:80,y:90},{id:'-',x:110,y:90}],
+  info: 'Three LEDs in one package. Each colour channel needs its own PWM pin (analogWrite). Mixing the three gives the colour. The − pin is the common cathode and goes to GND.' };
+SPEC.ws = { name: 'WS2812 addressable LED strip', w: 200, h: 80,
+  ports: [{id:'VCC',x:30,y:80},{id:'DIN',x:100,y:80},{id:'GND',x:170,y:80}],
+  info: 'Each LED takes its own colour from one data line (DIN), passed along the chain. Power it at 5 V. Full white can draw about 60 mA per LED. The simulator shows the first 8 pixels.' };
+SPEC.oled = { name: 'SSD1306 OLED 128x64 (I²C)', w: 150, h: 110,
+  ports: [{id:'VCC',x:28,y:110},{id:'GND',x:58,y:110},{id:'SCL',x:92,y:110},{id:'SDA',x:122,y:110}],
+  info: 'A small display on the I²C bus. The ESP32 bus is SDA on GPIO 21 and SCL on GPIO 22. The UNO R4 bus is SDA on A4 and SCL on A5. Without those, the screen does not respond.' };
+SPEC.res = { name: 'Resistor', w: 90, h: 26,
+  ports: [{id:'A',x:0,y:13},{id:'B',x:90,y:13}],
+  info: 'A resistor. Between a signal and the supply it is a pull-up that holds the line HIGH. It only works as a strong pull-up at 47 kΩ or lower; a 100 kΩ resistor is too weak for the DHT.',
+  opts: { ohms: { label: 'Resistance', def: 10000, choices: [[220,'220 Ω'],[1000,'1 kΩ'],[4700,'4.7 kΩ'],[10000,'10 kΩ'],[100000,'100 kΩ']] } } };
+SPEC.servo = { name: 'Servo motor (SG90)', w: 110, h: 100,
+  ports: [{id:'VCC',x:18,y:100},{id:'SIG',x:55,y:100},{id:'GND',x:92,y:100}],
+  info: 'Turns its arm to the angle the sketch sends with write(). It needs power, and its SIG wire must be on the pin the sketch attached it to. It moves at a limited speed.' };
+SPEC.relay = { name: 'Relay module (1 channel)', w: 120, h: 100,
+  ports: [{id:'VCC',x:14,y:100},{id:'GND',x:36,y:100},{id:'IN',x:58,y:100},{id:'COM',x:82,y:100},{id:'NO',x:104,y:100}],
+  info: 'An electrical switch. When IN reaches its trigger level, COM connects to NO. Use it to switch a load the board cannot drive directly. Mains voltage is dangerous: this lab uses low-voltage loads only.',
+  opts: { active: { label: 'Triggers when IN is', def: 'LOW', choices: [['LOW','LOW (most modules)'],['HIGH','HIGH']] } } };
+SPEC.psu = { name: 'Power source (1.8 / 3.3 / 5 / 9 / 12 V)', w: 240, h: 100,
+  ports: [{id:'5V',x:30,y:100},{id:'3V3',x:65,y:100},{id:'1V8',x:100,y:100},{id:'9V',x:135,y:100},{id:'12V',x:170,y:100},{id:'GND',x:205,y:100}],
+  info: 'A bench supply with 1.8 V, 3.3 V, 5 V, 9 V and 12 V outputs, all switched by its ON/OFF switch. Parts with a VCC pin must get 3.3 V or 5 V. 9 V or 12 V on a GPIO or on a board’s 3V3 or 5V pin damages it. 1.8 V is too low to power a board through VIN. The simulator treats the supply as ideal, with no current limit. A short from an output to GND switches all outputs off until you press Power cycle.',
+  opts: { on: { label: 'Output switch', def: 1, choices: [[1, 'ON'], [0, 'OFF']] } } };
+SPEC.pc = { name: 'PC (USB host)', w: 170, h: 120,
+  ports: [{id:'5V',x:50,y:120},{id:'GND',x:110,y:120}],
+  info: 'A PC with a USB port. Its 5 V powers a board plugged in by USB, and its serial port receives Serial.print output. In this lab the Serial monitor panel stands in for the PC.' };
+SPEC.laptop = { name: 'Laptop (USB host)', w: 150, h: 100,
+  ports: [{id:'5V',x:45,y:100},{id:'GND',x:105,y:100}],
+  info: 'Same as the PC: a USB 5 V supply and serial output. A real USB port gives up to about 500 mA, so a board with motors or many LEDs needs its own supply.' };
+SPEC.mqtt = { name: 'MQTT broker (e.g. Mosquitto)', w: 170, h: 80, ports: [],
+  info: 'A publish/subscribe message hub. Boards publish to a topic, and the broker passes it on to subscribers. Usually run on a PC or laptop. Publish and subscribe from its Properties panel. Board sketches cannot use it yet.' };
+SPEC.coap = { name: 'CoAP server', w: 170, h: 80, ports: [],
+  info: 'A lightweight request/response server for constrained devices, over UDP. Clients GET or PUT resources by URL. PUT, GET and observe from its Properties panel. Board sketches cannot use it yet.' };
+SPEC.hotspot = { name: 'Mobile hotspot (phone)', w: 170, h: 80, ports: [],
+  info: 'A phone or hotspot box that shares its mobile internet over WiFi. Set its name and password in Properties and switch it on. A WiFi module that joins it gets internet. Board sketches cannot use it yet.' };
+SPEC.wifi = { name: 'WiFi module (joins a hotspot)', w: 150, h: 80, ports: [{ id: 'VCC', x: 30, y: 80 }, { id: 'GND', x: 120, y: 80 }],
+  info: 'A WiFi module. Power it from 3V3 or 5V and GND, then set the hotspot name and password in Properties to join it. It is connected only when powered and the hotspot is on with the same password. Board sketches cannot use it yet.' };
+SPEC.web = { name: 'Web server (HTTP)', w: 170, h: 80, ports: [],
+  info: 'Answers HTTP requests from a browser or a board, for example a dashboard. POST and GET from its Properties panel. Board sketches cannot use it yet.' };
+SPEC.adaptor = { name: 'USB power adaptor (5 V)', w: 120, h: 90,
+  ports: [{id:'5V',x:40,y:90},{id:'GND',x:80,y:90}],
+  info: 'A USB wall charger: 5 V out on a USB socket. Connect it to a board by wiring its 5 V and GND to the board’s USB+ and USB− pins. That is the same as plugging in a USB cable.' };
+SPEC.bb = { name: 'Breadboard (30 columns)', w: 400, h: 230, ports: [],
+  info: 'Holes in the same column group are joined: a–e in one group, f–j in another. Each rail row (red + / blue −) is joined along the whole board.' };
+(function(){
+  const P = [];
+  const cx = c => 20 + (c - 1) * 12;
+  ['a','b','c','d','e'].forEach((r, i) => { for (let c = 1; c <= 30; c++) P.push({ id: r + c, x: cx(c), y: 60 + i * 12 }); });
+  ['f','g','h','i','j'].forEach((r, i) => { for (let c = 1; c <= 30; c++) P.push({ id: r + c, x: cx(c), y: 140 + i * 12 }); });
+  for (let k = 1; k <= 10; k++) {
+    const x = 20 + (k - 1) * 40;
+    P.push({ id: 'TP' + k, x, y: 14 }, { id: 'TN' + k, x, y: 28 }, { id: 'BP' + k, x, y: 200 }, { id: 'BN' + k, x, y: 214 });
+  }
+  SPEC.bb.ports = P;
+})();
+
+const LED_COLORS = {
+  red:    { name:'red',    on:'#ef4444', off:'#7f1d1d' },
+  green:  { name:'green',  on:'#22c55e', off:'#14532d' },
+  yellow: { name:'yellow', on:'#facc15', off:'#713f12' },
+  blue:   { name:'blue',   on:'#3b82f6', off:'#1e3a8a' },
+  white:  { name:'white',  on:'#f8fafc', off:'#475569' }
+};
+const WIRE_COLORS = { red:'#ef4444', orange:'#f97316', yellow:'#facc15', green:'#22c55e', blue:'#3b82f6', white:'#f8fafc', grey:'#9ca3af' };
+function ohmLabel(v){ v = Number(v) || 0; return v >= 1000 ? (v / 1000).toString() + ' kΩ' : v + ' Ω'; }
+
+const PARTS_PALETTE = [
+  { type:'dht', label:'DHT11 / DHT22 sensor', group:'sensor' }, { type:'pot', label:'Potentiometer', group:'sensor' },
+  { type:'ldr', label:'LDR light module', group:'sensor' }, { type:'soil', label:'Soil moisture probe', group:'sensor' },
+  { type:'hc', label:'HC-SR04 sonar distance', group:'sensor' }, { type:'pir', label:'PIR motion sensor', group:'sensor' },
+  { type:'sound', label:'Sound module', group:'sensor' }, { type:'ir', label:'IR obstacle module', group:'sensor' },
+  { type:'touch', label:'Capacitive touch pad', group:'sensor' }, { type:'btn', label:'Push button', group:'sensor' },
+  { type:'led', label:'LED', group:'actuator' }, { type:'buzz', label:'Buzzer module', group:'actuator' },
+  { type:'rgb', label:'RGB LED (KY-016)', group:'actuator' }, { type:'ws', label:'WS2812 LED strip', group:'actuator' },
+  { type:'servo', label:'Servo motor', group:'actuator' }, { type:'relay', label:'Relay module', group:'actuator' },
+  { type:'oled', label:'OLED display (I²C)', group:'actuator' },
+  { type:'psu', label:'Power source 5 V / 3.3 V', group:'power' },
+  { type:'adaptor', label:'USB power adaptor (5 V)', group:'power' }, { type:'pc', label:'PC (USB host)', group:'power' }, { type:'laptop', label:'Laptop (USB host)', group:'power' },
+  { type:'mqtt', label:'MQTT broker', group:'server' }, { type:'coap', label:'CoAP server', group:'server' },
+  { type:'web', label:'Web server (HTTP)', group:'server' },
+  { type:'hotspot', label:'Mobile hotspot', group:'server' }, { type:'wifi', label:'WiFi module', group:'server' },
+  { type:'res', label:'Resistor', group:'passive' },
+  { type:'bb', label:'Breadboard', group:'board' }
+];
+const PALETTE_TABS = [['sensor', 'Sensors'], ['actuator', 'Actuators'], ['mcu', 'Microcontrollers'], ['power', 'Power & PCs'], ['server', 'Servers'], ['other', 'Passives & boards']];
+
+const STARTER = `// Starter sketch: blink an LED on GPIO 26
+#define LED_PIN 26
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED_PIN, HIGH);
+  Serial.println("LED on");
+  delay(500);
+  digitalWrite(LED_PIN, LOW);
+  Serial.println("LED off");
+  delay(500);
+}`;
+const STARTER_UNO = `// Starter sketch: blink an LED on D13
+#define LED_PIN 13
+
+void setup() {
+  Serial.begin(115200);
+  pinMode(LED_PIN, OUTPUT);
+}
+
+void loop() {
+  digitalWrite(LED_PIN, HIGH);
+  Serial.println("LED on");
+  delay(500);
+  digitalWrite(LED_PIN, LOW);
+  Serial.println("LED off");
+  delay(500);
+}`;
+
+// ============================================================================
+// 2. TRANSPILER (C++ subset to JavaScript)
+// ============================================================================
+function stripComments(src){
+  return src.replace(/("(?:\\.|[^"\\\n])*")|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m, s) => s ? s : '');
+}
+function preprocess(raw){
+  let c = stripComments(raw);
+  const defs = {};
+  c = c.replace(/^\s*#define\s+([A-Za-z_]\w*)\s+(.+)$/gm, (_, n, v) => { defs[n] = v.trim(); return ''; });
+  c = c.replace(/^\s*#include\s+.*$/gm, '');
+  Object.keys(defs).sort((a, b) => b.length - a.length).forEach(k => {
+    c = c.replace(new RegExp(`\\b${k}\\b`, 'g'), defs[k]);
+  });
+  return c;
+}
+function extractBody(code, fn){
+  const m = new RegExp(`(?:void|String)\\s+${fn}\\s*\\(([^)]*)\\)\\s*\\{`).exec(code);
+  if (!m) return null;
+  let i = m.index + m[0].length, depth = 1;
+  const start = i;
+  while (i < code.length && depth > 0) { if (code[i] === '{') depth++; else if (code[i] === '}') depth--; i++; }
+  return { body: code.slice(start, i - 1) };
+}
+function stripFns(code){
+  let g = code;
+  for (const fn of ['setup','loop']) {
+    const m = new RegExp(`(?:void|String)\\s+${fn}\\s*\\([^)]*\\)\\s*\\{`).exec(g);
+    if (m) {
+      let i = m.index + m[0].length, depth = 1;
+      while (i < g.length && depth > 0) { if (g[i] === '{') depth++; else if (g[i] === '}') depth--; i++; }
+      g = g.slice(0, m.index) + '\n' + g.slice(i);
+    }
+  }
+  return g;
+}
+function transpile(js){
+  js = js.replace(/\bDHT\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*;/g, 'var $1 = __createDHT($2);');
+  js = js.replace(/\bAdafruit_SSD1306\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*;/g, 'var $1 = __createOLED();');
+  js = js.replace(/\bAdafruit_NeoPixel\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*;/g, 'var $1 = __createNeo($2);');
+  js = js.replace(/\bServo\s+([A-Za-z_]\w*)\s*;/g, 'var $1 = __createServo();');
+  js = js.replace(/\b(?:const\s+)?(?:unsigned\s+)?(?:int|long|float|double|bool|boolean|byte|uint8_t|uint16_t|uint32_t|char)\s+([A-Za-z_]\w*)/g, 'var $1');
+  js = js.replace(/\bString\s+([A-Za-z_]\w*)/g, 'var $1');
+  const vars = ['Serial.begin','Serial.println','Serial.print','pinMode','digitalWrite','digitalRead','analogRead','delayMicroseconds','delay','millis','isnan'];
+  for (const n of vars) js = js.replace(new RegExp(`\\b${n.replace('.', '\\.')}\\b`, 'g'), '__' + n);
+  // function-style calls only, so that a variable with the same name is left alone
+  for (const n of ['analogWrite','tone','noTone','pulseIn','map','constrain']) {
+    js = js.replace(new RegExp(`\\b${n}(?=\\s*\\()`, 'g'), '__' + n);
+  }
+  js = js.replace(/\bWiFi\.(begin|status|localIP|disconnect)\b/g, '__WiFi.$1');
+  return js;
+}
+function yieldify(js){
+  return js.replace(/\bdelayMicroseconds\s*\(/g, 'yield* __waitUs(').replace(/\bdelay\s*\(/g, 'yield* __wait(');
+}
+
+// ============================================================================
+// 3. STATE
+// ============================================================================
+let idCounter = 0;
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+// parameters that are saved in a circuit snapshot (runtime state is not)
+const USER_KEYS = ['scale','code','on','ohms','color','active','kind','model','pos','lux','temp','hum','dist','moisture','level','thr','motion','obstacle','touched','name','ssid','pass'];
+function newRT(){ return { ctx: null, gen: null, started: false, wakeAt: 0, error: null, lineAcc: '' }; }
+function freshState(){
+  return { t: 0, speed: 1, running: true, parts: [], wires: [], sel: null, pending: null,
+    serial: [], active: 'esp', N: null, warn: {}, screenCache: {} };
+}
+let S = freshState();
+const els = { parts: {}, wires: {}, hits: {} };
+
+function findPart(type){ return S.parts.find(p => p.type === type); }
+function partById(id){ return S.parts.find(p => p.id === id); }
+function boardsOf(){ return S.parts.filter(isBoard); }
+function portsOf(p){ return SPEC[p.type].ports; }
+function scaleOf(p){ return (p.p && p.p.scale) || 1; }
+function partTransform(p){ return `translate(${p.x} ${p.y}) scale(${scaleOf(p)})`; }
+function portPos(key){
+  const [pid, port] = key.split('.');
+  const p = partById(pid); if (!p) return null;
+  const pt = portsOf(p).find(q => q.id === port); if (!pt) return null;
+  const sc = scaleOf(p);
+  return { x: p.x + pt.x * sc, y: p.y + pt.y * sc };
+}
+function keyName(k){
+  const m = BK.exec(k);
+  if (m) {
+    const label = m[2].startsWith('GPIO') ? 'GPIO ' + m[2].slice(4) : m[2] === 'GND2' ? 'GND' : m[2];
+    const b = partById(m[1]);
+    const who = b && b.id === 'esp' ? 'ESP32' : m[1].toUpperCase();
+    return who + ' ' + label;
+  }
+  const [pid, port] = k.split('.');
+  const p = partById(pid);
+  return p ? (SPEC[p.type].name.split(' ')[0] + ' ' + port) : k;
+}
+// every distinct warning of the session is kept for the report (the on-screen list clears after a few seconds)
+const WARNLOG = [];
+function warn(key, text, error){
+  S.warn[key] = { text, error: !!error, until: S.t + 4000 };
+  if (!WARNLOG.some(x => x.text === text)) {
+    const d = new Date();
+    WARNLOG.push({ text, error: !!error, at: stampDate(d) + ' ' + stampTime(d) });
+    logAct(error ? 'WARNING (error)' : 'WARNING', text);
+  }
+}
+function logSerial(text, type, board){
+  const tag = board && boardsOf().length > 1 ? '[' + board + '] ' : '';
+  S.serial.push({ time: (S.t / 1000).toFixed(2), text: tag + text, type: type || 'out', board: board || null });
+  if (S.serial.length > 200) S.serial.splice(0, S.serial.length - 200);
+}
+// the state of one board pin: { mode, out, pwm, tone, toneUntil }
+function pinState(key){
+  const k = pinKeyOf(key); if (!k) return null;
+  const b = partById(k.board); return b ? (b.p.pins[k.pin] || null) : null;
+}
+
+// ============================================================================
+// 4. ELECTRICAL MODEL: nets from wiring (union-find)
+// ============================================================================
+function buildNets(){
+  const par = {};
+  const f = k => { if (par[k] === undefined) par[k] = k; while (par[k] !== k) { par[k] = par[par[k]]; k = par[k]; } return k; };
+  const u = (a, b) => { par[f(a)] = f(b); };
+  S.parts.forEach(p => portsOf(p).forEach(pt => f(p.id + '.' + pt.id)));
+  S.wires.forEach(w => u(w.a, w.b));
+  boardsOf().forEach(b => {
+    u(b.id + '.GND', b.id + '.GND2');
+    u(b.id + '.USBGND', b.id + '.GND');
+    if (b.type === 'uno') u(b.id + '.USB5V', b.id + '.5V');   // the UNO's USB 5 V feeds its 5 V rail; a DevKit's USB+ and VIN stay separate pins
+  });
+  S.parts.filter(p => p.type === 'btn' && p.p.held).forEach(p => u(p.id + '.A', p.id + '.B'));
+  S.parts.filter(p => p.type === 'relay' && p.p.closed).forEach(p => u(p.id + '.COM', p.id + '.NO'));
+  S.parts.filter(p => p.type === 'bb').forEach(p => {
+    const id = k => p.id + '.' + k;
+    for (let c = 1; c <= 30; c++) {
+      ['b','c','d','e'].forEach(r => u(id('a' + c), id(r + c)));
+      ['g','h','i','j'].forEach(r => u(id('f' + c), id(r + c)));
+    }
+    for (let k = 1; k <= 10; k++) {
+      u(id('TP' + k), id('TP1')); u(id('TN' + k), id('TN1'));
+      u(id('BP' + k), id('BP1')); u(id('BN' + k), id('BN1'));
+    }
+  });
+  const roots = {};
+  const groupOf = k => {
+    const r = f(k);
+    if (!roots[r]) roots[r] = { keys: [], gpioKeys: [], gnd: false, v33: false, v5: false, pull: false };
+    return roots[r];
+  };
+  Object.keys(par).forEach(k => groupOf(k).keys.push(k));
+  Object.values(roots).forEach(g => g.keys.forEach(k => {
+    const xm = PSU_EXTRA.exec(k);   // extra bench outputs: 1.8 V, 9 V, 12 V
+    if (xm) { if (liveSupply(k)) g[{ '1V8': 'v18', '9V': 'v9', '12V': 'v12' }[xm[1]]] = true; return; }
+    const sm = SUPPLY.exec(k);      // power source, PC and laptop ports
+    if (sm && sm[2] !== 'GND' && !liveSupply(k)) return;
+    if (sm) {
+      if (sm[2] === '5V') g.v5 = true;
+      if (sm[2] === '3V3') g.v33 = true;
+      if (sm[2] === 'GND') g.gnd = true;
+      return;
+    }
+    const m = BK.exec(k);
+    if (!m) return;
+    if (m[2].startsWith('GND')) g.anyGnd = true;   // a board GND pin only; it is ground only when a supply GND reaches it
+    if (/^(GPIO|D|A)\d+$/.test(m[2])) g.gpioKeys.push(k);
+  }));
+  // the board's regulator makes its own 3V3 (and the UNO's 5V) only when external power and GND reach it
+  boardsOf().forEach(b => {
+    const ext = [b.id + '.VIN', b.id + '.USB5V'].some(pk => groupOf(pk).keys.some(kk => liveSupply(kk) && !/\.1V8$/.test(kk)));
+    if (ext && groupOf(b.id + '.GND').gnd) {
+      groupOf(b.id + '.3V3').v33 = true;
+      if (b.type === 'uno') groupOf(b.id + '.5V').v5 = true;
+    }
+  });
+  S.parts.filter(p => p.type === 'res').forEach(r => {
+    const a = groupOf(r.id + '.A'), b = groupOf(r.id + '.B');
+    if ((r.p.ohms || 10000) <= 47000) {
+      if (a.v33 || a.v5) b.pull = true;
+      if (b.v33 || b.v5) a.pull = true;
+    }
+  });
+  return { groupOf, all: Object.values(roots) };
+}
+// What a net drives or holds right now: { v (0/1/null), duty (0..1), kind }
+function netLevel(g){
+  const outs = g.gpioKeys.filter(k => { const s = pinState(k); return s && s.mode === 1; });
+  if (outs.length) {
+    const st = pinState(outs[0]);
+    return { v: st.out ? 1 : 0, duty: st.pwm != null ? st.pwm / 255 : (st.out ? 1 : 0), kind: 'driven' };
+  }
+  // a sensor that drives a digital output (PIR, IR, touch, sound DO)
+  for (const k of g.keys) {
+    const [pid, port] = k.split('.');
+    const part = partById(pid);
+    if (!part || !SPEC[part.type].drive) continue;
+    const v = SPEC[part.type].drive(part, port);
+    if (v !== null && v !== undefined) return { v, duty: v, kind: 'sensor' };
+  }
+  if (g.gnd) return { v: 0, duty: 0, kind: 'grounded' };
+  if (g.v33 || g.v5 || g.v18 || g.v9 || g.v12) return { v: 1, duty: 1, kind: 'powered' };
+  if (g.pull || g.gpioKeys.some(k => { const s = pinState(k); return s && s.mode === 2; })) return { v: 1, duty: 1, kind: 'pulled' };
+  return { v: null, duty: 0, kind: 'floating' };
+}
+function powered(pid){
+  const pp = partById(pid); if (pp && pp.p.burnt) return false;
+  const vcc = S.N.groupOf(pid + '.VCC'), gnd = S.N.groupOf(pid + '.GND');
+  return (vcc.v33 || vcc.v5) && gnd.gnd;
+}
+// the two I²C pins of a board: ESP32 GPIO 21/22, UNO R4 A4/A5
+function i2cKeys(boardId){
+  const b = partById(boardId);
+  return b && b.type === 'uno' ? [pkey(boardId, 18), pkey(boardId, 19)] : [pkey(boardId, 21), pkey(boardId, 22)];
+}
+// boardId: the board doing the I²C work, or null for any board
+function oledReady(p, boardId){
+  if (!powered(p.id)) return false;
+  const G = S.N.groupOf;
+  const list = boardId ? [boardId] : boardsOf().map(b => b.id);
+  return list.some(b => { const [sda, scl] = i2cKeys(b); return G(p.id + '.SDA').keys.includes(sda) && G(p.id + '.SCL').keys.includes(scl); });
+}
+// The LED's + side is driven through any series resistor, so an LED behind a 220 Ω resistor still lights.
+function ledDrive(p){
+  if (p.p.burnt) return null;
+  if (!netsThroughRes(p.id + '.-').some(g => g.gnd)) return null;
+  for (const g of netsThroughRes(p.id + '.+')) {
+    const l = netLevel(g);
+    if (l.v === 1) return l;
+  }
+  return null;
+}
+function outputLit(p){ return !!ledDrive(p); }
+// An LED is protected when a resistor sits on its + or − net. This checks the nets, not the exact path,
+// so a resistor elsewhere on the same net also counts.
+function ledProtected(p){
+  const hasRes = g => g.keys.some(k => { const q = partById(k.split('.')[0]); return !!q && q.type === 'res'; });
+  return hasRes(S.N.groupOf(p.id + '.+')) || hasRes(S.N.groupOf(p.id + '.-'));
+}
+// a buzzer: active = HIGH on its pin; passive = a tone() running on its pin
+function buzzerOn(p){
+  const cath = S.N.groupOf(p.id + '.-');
+  if (!cath.gnd) return false;
+  const anode = S.N.groupOf(p.id + '.+');
+  if ((p.p.kind || 'active') === 'passive') {
+    return anode.gpioKeys.some(k => { const s = pinState(k); return s && s.mode === 1 && s.tone > 0 && S.t < (s.toneUntil ?? Infinity); });
+  }
+  return netLevel(anode).v === 1;
+}
+function sensorFrac(p){
+  switch (p.type) {
+    case 'pot': return p.p.pos / 100;
+    case 'ldr': return clamp(p.p.lux / 1000, 0, 1);
+    case 'soil': return p.p.moisture / 100;
+    case 'sound': return p.p.level / 100;
+  }
+  return 0;
+}
+function wireColor(w){
+  if (w.color && w.color !== 'auto' && WIRE_COLORS[w.color]) return WIRE_COLORS[w.color];
+  const g = S.N.groupOf(w.a);
+  if (g.gnd) return '#64748b';
+  if (g.v33) return '#ef4444';
+  if (g.v5) return '#f97316';
+  if (g.v9) return '#facc15';
+  if (g.v12) return '#a855f7';
+  if (g.v18) return '#f472b6';
+  if (g.gpioKeys.length) return '#38bdf8';
+  return '#a3e635';
+}
+
+// ============================================================================
+// 5. SKETCH API (what each board's firmware can call)
+// ============================================================================
+function makeDHT(boardId, pin, model){
+  let lastTry = -1e9, cache = { t: NaN, h: NaN };
+  const want = Number(model) === 22 ? 'DHT22' : 'DHT11';   // the sketch passes the constant DHT22 (22) or DHT11 (11)
+  const key = pkey(boardId, pin);
+  function read(){
+    const dp = findPart('dht');
+    if (S.t === lastTry) return cache;
+    if (S.t - lastTry < 2000) {
+      warn('dhtfast' + boardId, 'DHT read too soon: the sensor needs 2 s between reads. The library returns the old value.');
+      return cache;
+    }
+    lastTry = S.t;
+    if (!dp) return (cache = { t: NaN, h: NaN });
+    if (!powered(dp.id)) { warn('dhtpow', 'DHT has no power or no ground: it does not respond.', true); return (cache = { t: NaN, h: NaN }); }
+    const data = S.N.groupOf(dp.id + '.DATA');
+    if (!data.keys.includes(key)) { warn('dhtpin' + boardId, 'DHT DATA is not on ' + keyName(key) + ' (the sketch uses ' + key.split('.')[1] + '): no response.', true); return (cache = { t: NaN, h: NaN }); }
+    const st = pinState(key);
+    if (!(data.pull || (st && st.mode === 2))) {
+      warn('dhtpull', 'DHT DATA has no pull-up to the supply: the line stays LOW and the sensor does not answer. Add a 10 kΩ resistor from DATA to power.', true);
+      return (cache = { t: NaN, h: NaN });
+    }
+    const have = dp.p.model || 'DHT11';
+    if (have !== want) {
+      warn('dhtmodel' + boardId, 'The sketch uses ' + want + ' but the sensor is a ' + have + ': the library reads wrong values.', true);
+      return (cache = { t: NaN, h: NaN });
+    }
+    const step = want === 'DHT22' ? 0.1 : 1;
+    const q = v => Number((Math.round(v / step) * step).toFixed(1));
+    cache = { t: q(dp.p.temp), h: q(dp.p.hum) };
+    dp.p.live = cache;
+    return cache;
+  }
+  return {
+    begin(){},
+    readTemperature(){ return read().t; },
+    readHumidity(){ return read().h; }
+  };
+}
+function makeOLED(boardId){
+  let rows = [], cur = { x: 0, y: 0, size: 1 };
+  const me = () => findPart('oled');
+  const text = (v, d) => (typeof v === 'number' && d !== undefined) ? v.toFixed(d) : String(v);
+  const api = {
+    begin(){ const p = me(); return !!p && oledReady(p, boardId); },
+    clearDisplay(){ rows = []; },
+    setTextSize(n){ cur.size = n; },
+    setTextColor(){},
+    setCursor(x, y){ cur.x = x; cur.y = y; },
+    print(v, d){ const s = text(v, d); rows.push({ x: cur.x, y: cur.y, s, size: cur.size }); cur.x += s.length * 6 * cur.size; },
+    println(v, d){ if (v !== undefined) api.print(v, d); cur.x = 0; cur.y += 8 * cur.size + 4; },
+    display(){
+      const p = me();
+      if (p && oledReady(p, boardId)) p.screen = rows.slice();
+      else if (p) warn('oledbus' + boardId, 'OLED does not respond: check VCC, GND, and SDA and SCL on the board’s I²C pins.', true);
+    }
+  };
+  return api;
+}
+function makeServo(boardId){
+  return {
+    attach(pin){ const sv = findPart('servo'); if (sv) { sv.p.attachPin = Number(pin); sv.p.attachBoard = boardId; } },
+    write(a){ const sv = findPart('servo'); if (sv) sv.p.target = clamp(Number(a) || 0, 0, 180); }
+  };
+}
+// Adafruit_NeoPixel: the strip's pixel colours are kept on the part and shown on the canvas
+function makeNeo(boardId, pin, count){
+  const pixels = Array.from({ length: count }, () => [0, 0, 0]);
+  return {
+    begin(){},
+    numPixels(){ return count; },
+    Color(r, g, b){ return ((r & 255) << 16) | ((g & 255) << 8) | (b & 255); },
+    clear(){ pixels.forEach(c => { c[0] = c[1] = c[2] = 0; }); },
+    setPixelColor(i, r, g, b){
+      if (i < 0 || i >= count) return;
+      if (g === undefined) pixels[i] = [(r >> 16) & 255, (r >> 8) & 255, r & 255];
+      else pixels[i] = [r & 255, g & 255, b & 255];
+    },
+    show(){
+      const w = findPart('ws'); if (!w) return;
+      if (!S.N.groupOf(w.id + '.DIN').keys.includes(pkey(boardId, pin))) {
+        warn('wsdin' + boardId, 'The WS2812 DIN is not on the pin the sketch uses (' + pinName(partById(boardId).type, pin) + ').', true);
+        return;
+      }
+      if (!powered(w.id)) { warn('wspow', 'The WS2812 strip needs 5 V and GND.', true); return; }
+      w.p.pixels = pixels.map(c => c.slice());
+    }
+  };
+}
+// the nets a pin reaches, following resistors (a voltage divider or series resistor still passes the signal)
+function netsThroughRes(key){
+  const seen = new Set(), out = [];
+  let frontier = [key];
+  for (let depth = 0; depth < 4 && frontier.length; depth++) {
+    const next = [];
+    frontier.forEach(k => {
+      const g = S.N.groupOf(k);
+      if (seen.has(g)) return;
+      seen.add(g); out.push(g);
+      g.keys.forEach(kk => {
+        const [pid, port] = kk.split('.');
+        const part = partById(pid);
+        if (part && part.type === 'res') next.push(pid + (port === 'A' ? '.B' : '.A'));
+      });
+    });
+    frontier = next;
+  }
+  return out;
+}
+function buildApi(boardId){
+  const board = partById(boardId);
+  const full = board.type === 'uno' ? 16383 : 4095;
+  const adcOk = n => board.type === 'uno' ? (n >= 14 && n <= 19) : ADC_PINS.includes(n);
+  const pinAt = n => board.p.pins[n] || (board.p.pins[n] = { mode: 0, out: 0 });
+  return {
+    __Serial: {
+      begin(){},
+      print(v){ board.p.rt.lineAcc = (board.p.rt.lineAcc || '') + String(v ?? ''); },
+      println(v = ''){ const full2 = (board.p.rt.lineAcc || '') + String(v ?? ''); board.p.rt.lineAcc = ''; logSerial(full2, 'out', boardId); }
+    },
+    __pinMode(p, m){ const n = Number(p); board.p.pins[n] = { mode: Number(m), out: (board.p.pins[n] || {}).out || 0 }; },
+    __digitalWrite(p, v){
+      const n = Number(p), pin = pinAt(n);
+      if (pin.mode !== 1) warn('dwinput' + boardId + n, 'digitalWrite on ' + pinName(board.type, n) + ' while it is not an OUTPUT. Add pinMode(' + n + ', OUTPUT).');
+      pin.out = v ? 1 : 0;
+      delete pin.pwm;
+    },
+    __digitalRead(p){
+      const key = pkey(boardId, p);
+      const lvl = netLevel(S.N.groupOf(key));
+      if (lvl.kind === 'floating') {
+        warn('float' + key, keyName(key) + ' is floating: nothing pulls it HIGH or LOW, so digitalRead returns random values. Use INPUT_PULLUP or a pull-up resistor.', true);
+        return Math.random() < 0.5 ? 0 : 1;
+      }
+      return lvl.v;
+    },
+    __analogWrite(p, v){
+      const pin = pinAt(Number(p));
+      pin.mode = 1;
+      pin.pwm = clamp(Math.round(Number(v) || 0), 0, 255);
+      pin.out = pin.pwm > 0 ? 1 : 0;
+    },
+    __analogRead(p){
+      const n = Number(p), key = pkey(boardId, n);
+      if (!adcOk(n)) { warn('adc' + key, 'analogRead on ' + pinName(board.type, n) + ': not an analog input. It returns 0.', true); return 0; }
+      const g = S.N.groupOf(key);
+      const src = g.keys.find(k => /\.(WIPER|AO)$/.test(k));
+      if (!src) { warn('adcfl' + key, keyName(key) + ' has no sensor on it: analogRead gives random noise.', true); return Math.floor(Math.random() * (full + 1)); }
+      const part = partById(src.split('.')[0]);
+      if (!powered(part.id)) { warn('pw' + part.id, SPEC[part.type].name + ' has no power or no ground: its reading is 0.', true); return 0; }
+      const noise = (Math.random() - 0.5) * (full / 340);
+      return clamp(Math.round(sensorFrac(part) * full + noise), 0, full);
+    },
+    __pulseIn(p){
+      const groups = netsThroughRes(pkey(boardId, p));
+      const hc = S.parts.find(q => q.type === 'hc' && groups.some(g => g.keys.includes(q.id + '.ECHO')));
+      if (!hc || !powered(hc.id)) return 0;                  // no echo: pulseIn times out and returns 0
+      const trig = S.N.groupOf(hc.id + '.TRIG');
+      if (!trig.gpioKeys.some(k => { const s = pinState(k); return s && s.mode === 1; })) {
+        warn('notrig' + hc.id, 'pulseIn on ECHO, but the sketch never pulses TRIG: no echo, so pulseIn returns 0.', true);
+        return 0;
+      }
+      return Math.round(hc.p.dist * 58);                     // echo time in µs
+    },
+    __tone(p, freq, dur){
+      const pin = pinAt(Number(p));
+      pin.mode = 1;
+      pin.tone = Number(freq) || 0;
+      pin.toneUntil = dur ? S.t + Number(dur) : Infinity;
+    },
+    __noTone(p){ const pin = board.p.pins[Number(p)]; if (pin) pin.tone = 0; },
+    __wait: function*(ms){ yield Number(ms) || 0; },
+    __waitUs: function*(us){ yield (Number(us) || 0) / 1000; },
+    __millis(){ return Math.floor(S.t); },
+    __isnan(v){ return Number.isNaN(v); },
+    __map(x, a, b, c, d){ return Math.floor((x - a) * (d - c) / (b - a) + c); },
+    __constrain(x, a, b){ return Math.min(Math.max(x, a), b); },
+    __WiFi: {
+      begin(ssid, pass){
+        board.p.rt.wifi = { ssid: String(ssid ?? ''), pass: String(pass ?? ''), at: S.t };
+        logAct('WIFI BEGIN', boardId + ' asks to join "' + String(ssid ?? '') + '"');
+      },
+      status(){ return netStatus(board).code; },
+      localIP(){ return netStatus(board).ok ? ipOf(board) : '0.0.0.0'; },
+      disconnect(){ board.p.rt.wifi = null; }
+    },
+    __createDHT(pin, model){ return makeDHT(boardId, Number(pin), model); },
+    __createOLED(){ return makeOLED(boardId); },
+    __createServo(){ return makeServo(boardId); },
+    __createNeo(count, pin){ return makeNeo(boardId, Number(pin), Number(count)); }
+  };
+}
+function compileSketch(boardId){
+  const board = partById(boardId); if (!board) return;
+  board.p.rt = newRT();
+  const rt = board.p.rt;
+  try {
+    const pre = preprocess(board.p.code || '');
+    const setupF = extractBody(pre, 'setup'), loopF = extractBody(pre, 'loop');
+    const body = `
+      const HIGH = 1, LOW = 0, INPUT = 0, OUTPUT = 1, INPUT_PULLUP = 2, DHT11 = 11, DHT22 = 22;
+      const A0 = 14, A1 = 15, A2 = 16, A3 = 17, A4 = 18, A5 = 19;
+      const NEO_GRB = 0, NEO_KHZ800 = 0;
+      const WL_NO_SHIELD = 255, WL_IDLE_STATUS = 0, WL_NO_SSID_AVAIL = 1, WL_CONNECT_FAILED = 4, WL_CONNECTED = 3, WL_DISCONNECTED = 6;
+      const SSD1306_SWITCHCAPVCC = 2, SSD1306_WHITE = 1;
+      const isnan = __isnan;
+      ${transpile(stripFns(pre))}
+      function* __runSetup(){ ${setupF ? transpile(yieldify(setupF.body)) : ''} }
+      function* __runLoop(){ ${loopF ? transpile(yieldify(loopF.body)) : ''} }
+      return { __runSetup, __runLoop };`;
+    const api = buildApi(boardId);
+    const names = Object.keys(api);
+    const build = new Function(...names, body);
+    rt.ctx = build(...names.map(k => api[k]));
+  } catch (e) {
+    rt.error = 'Compile error: ' + (e.message || e);
+    logSerial(rt.error, 'err', boardId);
+  }
+}
+
+// ============================================================================
+// 6. SIMULATION
+// ============================================================================
+// A board runs only when a power source, PC or laptop feeds its VIN (or 5 V on the UNO) and GND is joined.
+// Its own 3V3 pin is an output of its regulator, so it does not count as a supply.
+function boardHasSupply(b){
+  const ext = k => S.N.groupOf(k).keys.some(kk => liveSupply(kk) && !/\.1V8$/.test(kk));   // 1.8 V is too low to power a board
+  return S.N.groupOf(b.id + '.GND').gnd && (ext(b.id + '.VIN') || ext(b.id + '.USB5V') || (b.type === 'uno' && ext(b.id + '.5V')));
+}
+function runBoard(board){
+  const rt = board.p.rt;
+  if (!rt.ctx || board.p.burnt || board.p.short || !boardHasSupply(board)) return;
+  try {
+    let steps = 0;
+    while (S.t >= rt.wakeAt && steps++ < 200) {
+      if (!rt.gen) rt.gen = rt.started ? rt.ctx.__runLoop() : rt.ctx.__runSetup();
+      const r = rt.gen.next();
+      if (r.done) { rt.gen = null; rt.started = true; rt.wakeAt = S.t + 1; break; }
+      rt.wakeAt = S.t + r.value;      // the sketch sleeps for this many ms
+    }
+  } catch (e) {
+    rt.error = 'Runtime error: ' + e.message;
+    logSerial(rt.error, 'err', board.id);
+    rt.ctx = null;
+  }
+}
+function burn(boardId, text){
+  const b = partById(boardId);
+  if (b && !b.p.burnt) { b.p.burnt = true; logSerial('!! ' + text, 'err', b.id); }
+}
+function short(boardId, text){
+  const b = partById(boardId);
+  if (b && !b.p.short) { b.p.short = true; logSerial('!! ' + text, 'err', b.id); }
+}
+function hazards(){
+  S.N.all.forEach(g => {
+    // a supply pin shorted to GND resets the board
+    if ((g.v33 || g.v5) && (g.gnd || g.anyGnd)) g.keys.forEach(k => {
+      const m = BK.exec(k); if (!m) return;
+      if (m[2] === '3V3') short(m[1], 'Brownout reset: 3V3 is shorted to GND. Remove the wire that joins them, then press Power cycle.');
+      if (m[2] === '5V' || m[2] === 'VIN') short(m[1], 'Brownout reset: 5 V is shorted to GND. Remove the wire that joins them, then press Power cycle.');
+    });
+    // a bench supply whose + output is joined to GND shuts its outputs off, as a real current-limited supply does
+    if (g.gnd) g.keys.forEach(k => {
+      const m = /^(psu\d*)\.(5V|3V3|1V8|9V|12V)$/.exec(k);
+      if (!m) return;
+      const ps = partById(m[1]);
+      if (ps && !ps.p.tripped) {
+        ps.p.tripped = true;
+        logAct('SUPPLY SHORTED', nameOf(ps) + ' ' + m[2] + ' joined to GND: outputs off');
+        warn('trip' + ps.id, nameOf(ps) + ' is shorted: its outputs are switched off. Remove the wire that joins + and GND, then press Power cycle.');
+      }
+    });
+    // 5 V on an ESP32 pin damages it; the UNO R4 is a 5 V board, so this does not apply to it
+    if (g.v5 && g.gpioKeys.length) g.gpioKeys.forEach(k => {
+      const m = pinKeyOf(k); const b = partById(m.board);
+      if (b && b.type === 'esp') burn(m.board, 'GPIO ' + m.pin + ' got 5 V from VIN. The pin is damaged.');
+    });
+    // 9 V or 12 V on a GPIO, or on a board's 3V3 or 5V pin, damages it
+    if ((g.v9 || g.v12) && g.gpioKeys.length) g.gpioKeys.forEach(k => {
+      const m = pinKeyOf(k);
+      burn(m.board, 'GPIO ' + m.pin + ' got ' + (g.v12 ? '12 V' : '9 V') + ' from the power source. The pin is damaged.');
+    });
+    if (g.v9 || g.v12) g.keys.forEach(k => {
+      const m = /^([a-zA-Z]+\d*)\.(VCC|\+)$/.exec(k); if (!m) return;
+      const part = partById(m[1]);
+      if (!part || isBoard(part) || part.p.burnt) return;
+      const sp = SPEC[part.type];
+      if (!sp || !(sp.ports.some(pt => pt.id === 'VCC') || part.type === 'buzz')) return;
+      part.p.burnt = true;
+      const v = g.v12 ? '12 V' : '9 V';
+      logAct('PART BURNT', nameOf(part) + ' got ' + v + ' on its power pin');
+      warn('pburn' + part.id, nameOf(part) + ' burned out: it got ' + v + ' on its power pin. Reset it in its Properties, then press Power cycle.');
+    });
+    if (g.v9 || g.v12) g.keys.forEach(k => {
+      const m = BK.exec(k);
+      if (m && (m[2] === '3V3' || m[2] === '5V')) burn(m[1], m[2] + ' pin got ' + (g.v12 ? '12 V' : '9 V') + ' from the power source. The pin is damaged.');
+    });
+  });
+  // an HC-SR04 ECHO (5 V) wired straight to an ESP32 pin with no resistor divider
+  S.parts.filter(p => p.type === 'hc').forEach(h => {
+    const g = S.N.groupOf(h.id + '.ECHO');
+    if (!g.gpioKeys.length) return;
+    const divided = g.keys.some(k => /^res\d*\./.test(k));
+    if (divided) return;
+    g.gpioKeys.forEach(k => {
+      const m = pinKeyOf(k); const b = partById(m.board);
+      if (b && b.type === 'esp') burn(m.board, 'HC-SR04 ECHO (5 V) reached an ESP32 pin with no voltage divider. The pin is damaged.');
+    });
+  });
+}
+function staticWarnings(){
+  boardsOf().forEach(b => {
+    if (!boardHasSupply(b)) warn('nosupply' + b.id, b.id + ' has no power. Wire its VIN' + (b.type === 'uno' ? ' (or 5V)' : '') + ' to a power source or PC, and GND to GND. It will not run until then.', true);
+  });
+  S.parts.forEach(p => {
+    if (p.type === 'led' || p.type === 'buzz') {
+      const k = S.N.groupOf(p.id + '.-');
+      if (!k.gnd && S.N.groupOf(p.id + '.+').keys.length > 1)
+        warn('nognd' + p.id, SPEC[p.type].name + ': the cathode / − is not connected to GND, so it cannot switch on.');
+    }
+    if (p.type === 'led' && !p.p.burnt && S.N.groupOf(p.id + '.+').keys.length > 1 && !ledProtected(p))
+      warn('ledres' + p.id, nameOf(p) + ' has no series resistor. Lit, it will burn out. Put a 220 Ω resistor between its + and the supply or pin.');
+    if (p.type === 'oled' && S.N.groupOf(p.id + '.VCC').keys.length > 1 && !oledReady(p, null))
+      warn('oledcheck', 'OLED: not ready. Check that SDA and SCL are on the board’s I²C pins, and that VCC and GND are wired.');
+    if (p.type === 'dht' && S.N.groupOf(p.id + '.DATA').keys.length > 1 && !S.N.groupOf(p.id + '.DATA').pull && !boardsOf().some(b => b.p.pins[4]))
+      warn('dhtpullstatic', 'DHT DATA has no pull-up resistor yet.');
+  });
+}
+function updateActuators(dt){
+  const step = 300 * dt / 1000;     // servo speed: 300 degrees per second
+  S.parts.forEach(p => {
+    if (p.type === 'led' && !p.p.burnt && outputLit(p) && !ledProtected(p)) {
+      p.p.burnt = true;
+      logAct('LED BURNT', nameOf(p) + ' lit with no series resistor');
+      logSerial('!! ' + nameOf(p) + ' burnt out: it was lit with no series resistor.', 'err');
+      warn('ledburn' + p.id, nameOf(p) + ' burnt out: it was lit with no series resistor. Add a 220 Ω resistor, then press Power cycle to replace it.');
+    }
+  });
+  S.parts.forEach(p => {
+    if (p.type === 'relay') {
+      const lvl = netLevel(S.N.groupOf(p.id + '.IN'));
+      const want = p.p.active === 'HIGH' ? 1 : 0;
+      p.p.closed = powered(p.id) && lvl.kind !== 'floating' && lvl.v === want;
+    }
+    if (p.type === 'servo') {
+      const ok = p.p.attachPin != null && p.p.attachBoard && S.N.groupOf(p.id + '.SIG').keys.includes(pkey(p.p.attachBoard, p.p.attachPin)) && powered(p.id);
+      if (ok) p.p.angle += clamp(p.p.target - p.p.angle, -step, step);
+      else if (p.p.attachPin != null && p.p.target !== p.p.angle) warn('sv' + p.id, 'Servo is attached, but it is not powered or its SIG is not on the board pin the sketch attached it to. It will not move.', true);
+    }
+  });
+}
+function tick(dt){
+  if (!S.running) { setBuzzer(false); return; }
+  S.t += dt;
+  Object.keys(S.warn).forEach(k => { if (S.warn[k].until < S.t) delete S.warn[k]; });
+  S.N = buildNets();
+  hazards();
+  boardsOf().forEach(runBoard);
+  updateActuators(dt);
+  S.N = buildNets();
+  staticWarnings();
+  updateVisuals();
+  updateProps();
+  renderWarnings();
+  renderSerial();
+  setBuzzer(S.parts.some(p => p.type === 'buzz' && buzzerOn(p)));
+}
+
+// ============================================================================
+// 7. SVG SCENE
+// ============================================================================
+function el(tag, attrs, parent){
+  const e = document.createElementNS(NS, tag);
+  Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v));
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function partGroupHTML(p){
+  const sp = SPEC[p.type];
+  const w = sp.w, h = sp.h;
+  let body = '';
+  const dy = (k) => `data-dyn="${p.id}:${k}"`;
+  switch (p.type) {
+    case 'dht':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h - 6}" rx="10" fill="#1e40af" stroke="#60a5fa" stroke-width="1.5"/>
+        <rect x="18" y="12" width="${w - 36}" height="36" rx="4" fill="#0f172a"/>
+        <text class="tx big" x="${w / 2}" y="36" text-anchor="middle" ${dy('model')}>DHT11</text>
+        <text class="tx" x="${w / 2}" y="${h - 18}" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'pot':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="8" fill="#1f2937" stroke="#64748b" stroke-width="1.5"/>
+        <circle cx="50" cy="44" r="34" fill="#334155" stroke="#94a3b8"/>
+        <line x1="50" y1="44" x2="50" y2="16" stroke="#f8fafc" stroke-width="4" stroke-linecap="round" ${dy('knob')}/>
+        <text class="tx" x="50" y="92" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'ldr':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="8" fill="#064e3b" stroke="#34d399" stroke-width="1.5"/>
+        <circle cx="50" cy="42" r="20" fill="#fde68a" ${dy('lux')} opacity="0.3"/>
+        <text class="tx" x="50" y="82" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'soil':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="8" fill="#422006" stroke="#a16207" stroke-width="1.5"/>
+        <rect x="38" y="14" width="24" height="54" rx="4" fill="#94a3b8"/>
+        <text class="tx" x="50" y="88" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'sound':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="8" fill="#1f2937" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="34" cy="40" r="6" fill="#cbd5e1" ${dy('cone')}/>
+        <circle cx="34" cy="40" r="6" fill="none" stroke="#38bdf8" stroke-width="1.5" opacity="0.6"/>
+        <text class="tx" x="${w / 2 + 14}" y="78" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'btn':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="6" fill="#27272a" stroke="#71717a" stroke-width="1.5"/>
+        <circle class="hold" data-hold="${p.id}" cx="35" cy="34" r="21" fill="#ef4444" stroke="#fecaca" ${dy('cap')}/>
+        <text class="tx2" x="35" y="62" text-anchor="middle" ${dy('val')}>released</text>`; break;
+    case 'hc':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="8" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.5"/>
+        <circle cx="50" cy="34" r="16" fill="#cbd5e1" stroke="#64748b"/>
+        <circle cx="82" cy="34" r="16" fill="#cbd5e1" stroke="#64748b"/>
+        <text class="tx" x="${w / 2}" y="70" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'pir':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="8" fill="#1f2937" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="50" cy="40" r="22" fill="#475569" ${dy('lamp')}/>
+        <text class="tx" x="50" y="86" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'ir':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="6" fill="#111827" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="26" cy="30" r="10" fill="#1e293b" stroke="#64748b"/>
+        <circle cx="64" cy="30" r="10" fill="#475569" ${dy('lamp')}/>
+        <text class="tx2" x="${w / 2}" y="62" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'touch':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="8" fill="#1f2937" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="45" cy="34" r="18" fill="#475569" ${dy('pad')}/>
+        <text class="tx2" x="${w / 2}" y="62" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'led':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="6" fill="#1f2937" stroke="#64748b" stroke-width="1.5"/>
+        <circle cx="25" cy="30" r="15" fill="#7f1d1d" ${dy('lamp')}/>
+        <text class="tx2" x="25" y="54" text-anchor="middle" ${dy('val')}>off</text>`; break;
+    case 'buzz':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="6" fill="#111827" stroke="#64748b" stroke-width="1.5"/>
+        <circle cx="35" cy="30" r="17" fill="#3f3f46" ${dy('lamp')}/>
+        <text class="tx2" x="35" y="58" text-anchor="middle" ${dy('val')}>silent</text>`; break;
+    case 'rgb':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h - 14}" rx="8" fill="#1f2937" stroke="#94a3b8" stroke-width="1.5"/>
+        <circle cx="60" cy="38" r="20" fill="#000" stroke="#e2e8f0" ${dy('comp')}/>
+        <text class="tx2" x="${w / 2}" y="${h - 22}" text-anchor="middle" ${dy('val')}>--</text>`; break;
+    case 'ws': {
+      let px = '';
+      for (let i = 0; i < 8; i++) px += `<circle cx="${24 + i * 22}" cy="34" r="8" fill="#1f2937" stroke="#64748b" ${dy('px' + i)}/>`;
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h - 10}" rx="6" fill="#0f172a" stroke="#64748b" stroke-width="1.5"/>${px}
+        <text class="tx2" x="${w - 10}" y="${h - 14}" text-anchor="end" ${dy('val')}>--</text>`; break;
+    }
+    case 'servo':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="80" rx="6" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.5"/>
+        <circle cx="55" cy="40" r="7" fill="#e2e8f0"/>
+        <g data-dyn="${p.id}:arm"><line x1="55" y1="40" x2="55" y2="12" stroke="#f8fafc" stroke-width="5" stroke-linecap="round"/></g>
+        <text class="tx" x="${w / 2}" y="94" text-anchor="middle" data-dyn="${p.id}:val">90°</text>`; break;
+    case 'relay':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h - 14}" rx="6" fill="#1f2937" stroke="#94a3b8" stroke-width="1.5"/>
+        <text class="tx big" x="${w / 2}" y="20" text-anchor="middle">RELAY</text>
+        <circle cx="30" cy="48" r="10" fill="#3f3f46" data-dyn="${p.id}:lamp"/>
+        <text class="tx" x="70" y="52" text-anchor="middle" data-dyn="${p.id}:val">off</text>`; break;
+    case 'oled':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="6" fill="#000" stroke="#6366f1" stroke-width="1.5"/>
+        <g ${dy('screen')}></g>`; break;
+    case 'adaptor':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h - 14}" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+        <rect x="44" y="8" width="32" height="14" rx="3" fill="#94a3b8"/>
+        <text class="tx" x="${w / 2}" y="46" text-anchor="middle">USB 5 V</text>`; break;
+    case 'psu':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h - 14}" rx="8" fill="#1f2937" stroke="#f59e0b" stroke-width="1.5"/>
+        <text class="tx big" x="${w / 2}" y="28" text-anchor="middle">POWER</text>
+        <circle cx="${w - 22}" cy="22" r="6" fill="#475569" ${dy('lamp')}/>
+        <rect x="14" y="42" width="30" height="16" rx="3" fill="#7f1d1d"/><text class="tx2" x="29" y="54" text-anchor="middle">5V</text>
+        <rect x="49" y="42" width="30" height="16" rx="3" fill="#9a3412"/><text class="tx2" x="64" y="54" text-anchor="middle">3V3</text>
+        <rect x="84" y="42" width="30" height="16" rx="3" fill="#365314"/><text class="tx2" x="99" y="54" text-anchor="middle">1V8</text>
+        <rect x="119" y="42" width="30" height="16" rx="3" fill="#713f12"/><text class="tx2" x="134" y="54" text-anchor="middle">9V</text>
+        <rect x="154" y="42" width="30" height="16" rx="3" fill="#581c87"/><text class="tx2" x="169" y="54" text-anchor="middle">12V</text>
+        <rect x="189" y="42" width="30" height="16" rx="3" fill="#1e293b"/><text class="tx2" x="204" y="54" text-anchor="middle">GND</text>`; break;
+    case 'pc':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="80" rx="6" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5"/>
+        <rect x="10" y="8" width="150" height="60" rx="3" fill="#1e3a8a"/>
+        <text class="tx big" x="${w / 2}" y="44" text-anchor="middle">PC</text>
+        <rect x="70" y="80" width="30" height="16" fill="#475569"/><rect x="45" y="94" width="80" height="8" rx="3" fill="#475569"/>`; break;
+    case 'laptop':
+      body = `<rect class="frame" x="10" y="0" width="${w - 20}" height="66" rx="4" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5"/>
+        <rect x="18" y="8" width="${w - 36}" height="50" rx="2" fill="#1e3a8a"/>
+        <text class="tx big" x="${w / 2}" y="40" text-anchor="middle">LAPTOP</text>
+        <path d="M0 70 L${w} 70 L${w - 6} ${h - 14} L6 ${h - 14} Z" fill="#475569"/>`; break;
+    case 'mqtt':
+    case 'coap':
+    case 'web': {
+      const tag = { mqtt: 'topic: sensors/#', coap: 'GET /sensors/temp', web: 'GET /dashboard' }[p.type];
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="10" fill="#312e81" stroke="#a5b4fc" stroke-width="1.5"/>
+        <text class="tx big" x="${w / 2}" y="28" text-anchor="middle">${sp.name.split(' (')[0].split(' (')[0]}</text>
+        <text class="tx2" x="${w / 2}" y="50" text-anchor="middle">${tag}</text>
+        <text class="tx2" x="${w / 2}" y="${h - 10}" text-anchor="middle" fill="#fcd34d">use Properties to publish / subscribe</text>`; break;
+    }
+    case 'hotspot':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="12" fill="#14532d" stroke="#4ade80" stroke-width="1.5"/>
+        <text class="tx big" x="${w / 2}" y="30" text-anchor="middle">HOTSPOT</text>
+        <text class="tx2" x="${w / 2}" y="50" text-anchor="middle">${esc(p.p.ssid || 'no name set')}</text>
+        <text class="tx2" x="${w / 2}" y="${h - 10}" text-anchor="middle" fill="#fcd34d">${p.p.on === 0 ? 'off' : 'on'} · set name in Properties</text>`; break;
+    case 'wifi':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="6" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+        <path d="M45 34 Q75 10 105 34 M55 44 Q75 28 95 44 M65 54 Q75 44 85 54" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+        <text class="tx2" x="${w / 2}" y="${h - 12}" text-anchor="middle">WiFi module</text>`; break;
+    case 'bb':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="6" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5"/>
+        <rect x="8" y="112" width="384" height="30" fill="#e2e8f0"/>
+        <text class="tx2" x="6" y="18">+</text><text class="tx2" x="6" y="32">−</text>
+        <text class="tx2" x="6" y="204">+</text><text class="tx2" x="6" y="218">−</text>
+        <text class="tx2" x="200" y="130" text-anchor="middle">centre gap</text>`; break;
+    case 'res':
+      body = `<rect class="frame" x="0" y="0" width="${w}" height="${h}" rx="6" fill="#d6b98c" stroke="#92400e"/>
+        <rect x="18" y="4" width="6" height="18" fill="#7c2d12"/><rect x="30" y="4" width="6" height="18" fill="#1f2937"/>
+        <rect x="42" y="4" width="6" height="18" fill="#f97316"/><rect x="60" y="4" width="8" height="18" fill="#eab308"/>
+        <text class="tx" x="${w / 2}" y="-6" text-anchor="middle" data-dyn="${p.id}:ohms">${ohmLabel(p.p.ohms)}</text>`; break;
+  }
+  const railColor = id => (id[0] === 'T' || id[0] === 'B') ? (id[1] === 'P' ? '#ef4444' : '#3b82f6') : '#64748b';
+  const ports = sp.ports.map(q => p.type === 'bb'
+    ? `<circle class="port" data-port="${p.id}.${q.id}" cx="${q.x}" cy="${q.y}" r="${q.id[0] === 'T' || q.id[0] === 'B' ? 4.5 : 3.6}" fill="${railColor(q.id)}" stroke="#0f172a" stroke-width="1"/>`
+    : `
+    <circle class="port" data-port="${p.id}.${q.id}" cx="${q.x}" cy="${q.y}" r="6" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5"/>
+    <text class="tx2" x="${q.x}" y="${q.y + 16}" text-anchor="middle">${q.id}</text>`).join('');
+  return body + ports;
+}
+function boardHTML(p){
+  const isU = p.type === 'uno';
+  const W = isU ? UNO_W : BOARD_W, H = isU ? UNO_H : BOARD_H;
+  let s = isU
+    ? `<rect class="frame" x="0" y="0" width="${W}" height="${H}" rx="8" fill="#0e7490" stroke="#67e8f9" stroke-width="2"/>
+       <rect x="${W / 2 - 70}" y="${H / 2 - 14}" width="140" height="28" rx="4" fill="#0f172a"/>
+       <text class="tx" x="${W / 2}" y="${H / 2 + 4}" text-anchor="middle">${p.id === 'uno' ? 'UNO R4 WiFi' : 'UNO R4 · ' + p.id}</text>
+       <text class="tx2" x="${W / 2}" y="${H / 2 + 34}" text-anchor="middle">click here for the board panel</text>`
+    : `<rect class="frame" x="0" y="0" width="${W}" height="${H}" rx="14" fill="#14532d" stroke="#4ade80" stroke-width="2"/>
+       <rect x="70" y="6" width="80" height="18" rx="3" fill="#0f172a"/>
+       <text class="tx" x="${W / 2}" y="20" text-anchor="middle">${p.id === 'esp' ? 'ESP32 DevKit' : 'ESP32 · ' + p.id}</text>
+       <text class="tx2" x="${W / 2}" y="${H - 34}" text-anchor="middle">click here for the board panel</text>`;
+  SPEC[p.type].ports.forEach(q => {
+    const id = p.id + '.' + q.id;
+    s += `<circle class="port" data-port="${id}" cx="${q.x}" cy="${q.y}" r="6" fill="#cbd5e1" stroke="#0f172a" stroke-width="1.5"/>`;
+    if (q.id.startsWith('USB')) {
+      if (isU) s += `<text class="tx2" x="${q.x - 10}" y="${q.y + 4}" text-anchor="end">${boardLabel(q.id)}</text>`;
+      else s += `<text class="tx2" x="${q.x}" y="${H - 14}" text-anchor="middle">${boardLabel(q.id)}</text>`;
+    } else if (isU) {
+      const ly = q.y === 0 ? 16 : H - 10;
+      s += `<text class="tx2" x="${q.x}" y="${ly}" text-anchor="middle" data-pinlabel="${q.id}">${boardLabel(q.id)}</text>`;
+    } else {
+      const isLeft = q.x === 0;
+      s += `<text class="tx2" x="${isLeft ? 12 : BOARD_W - 12}" y="${q.y + 4}" text-anchor="${isLeft ? 'start' : 'end'}" data-pinlabel="${q.id}">${boardLabel(q.id)}</text>`;
+    }
+  });
+  return s;
+}
+function renderScene(){
+  S.N = buildNets();
+  const layerP = $('#layerParts'), layerW = $('#layerWires');
+  layerP.innerHTML = ''; layerW.innerHTML = '';
+  els.parts = {}; els.wires = {}; els.hits = {};
+  S.parts.forEach(p => {
+    const g = el('g', { class: 'part', 'data-body': p.id, transform: partTransform(p) }, layerP);
+    const bw = p.type === 'uno' ? UNO_W : BOARD_W;
+    const label = `<text class="pname" x="0" y="-8">${esc(nameOf(p))}</text>`;
+    const pwr = isBoard(p) ? `<circle class="pwr" data-pwr="${p.id}" cx="${bw - 16}" cy="16" r="6" fill="#475569" stroke="#0f172a" stroke-width="1.5"/><text class="tx2" data-pwrt="${p.id}" x="${bw - 26}" y="20" text-anchor="end">OFF</text>` : '';
+    g.innerHTML = (isBoard(p) ? boardHTML(p) : partGroupHTML(p)) + pwr + label;
+    els.parts[p.id] = g;
+  });
+  S.wires.forEach(w => {
+    const hit = el('path', { class: 'wire', 'data-wire': w.id, d: '', fill: 'none', stroke: 'transparent', 'stroke-width': 12 }, layerW);
+    const p = el('path', { class: 'wire', 'data-wire': w.id, d: '', fill: 'none', stroke: '#38bdf8', 'stroke-width': 3.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }, layerW);
+    els.wires[w.id] = p; els.hits[w.id] = hit;
+  });
+  updateWires();
+  updateVisuals();
+  updateSelection();
+}
+// A wire is a chain of right-angle legs through up to 4 bend points.
+// Bend offsets are stored relative to the midpoint of the two pins.
+function wireGeom(w){
+  const a = portPos(w.a), b = portPos(w.b);
+  if (!a || !b) return null;
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  const offs = w.bends || [{ x: 0, y: Math.abs(a.y - b.y) < 2 ? 40 : 0 }];
+  const bends = offs.map(o => ({ x: mid.x + o.x, y: mid.y + o.y }));
+  const pts = [a];
+  let prev = a;
+  bends.concat([b]).forEach(q => { pts.push({ x: q.x, y: prev.y }); pts.push(q); prev = q; });
+  return { a, b, mid, bends, pts };
+}
+function ensureBends(w){
+  if (!w.bends) {
+    const geo = wireGeom(w);
+    w.bends = geo.bends.map(q => ({ x: q.x - geo.mid.x, y: q.y - geo.mid.y }));
+  }
+  return w.bends;
+}
+function pathOf(pts){
+  return 'M' + pts[0].x + ' ' + pts[0].y + pts.slice(1).map(p => ' L' + p.x + ' ' + p.y).join('');
+}
+// snap a single bend to a plain L corner when it is close to one
+function snapVia(pt, a, b){
+  for (const c of [{ x: b.x, y: a.y }, { x: a.x, y: b.y }]) {
+    if (Math.hypot(pt.x - c.x, pt.y - c.y) < 14) return c;
+  }
+  return pt;
+}
+function updateWires(){
+  S.wires.forEach(w => {
+    const geo = wireGeom(w), e = els.wires[w.id], hit = els.hits[w.id];
+    if (!geo || !e) return;
+    const d = pathOf(geo.pts);
+    e.setAttribute('d', d);
+    if (hit) hit.setAttribute('d', d);
+    e.setAttribute('stroke', wireColor(w));
+  });
+  positionWireTool();
+}
+// the point a fraction f (0..1) of the way along the drawn path, and which segment it is on
+function pathPointAt(pts, f){
+  const segs = [];
+  let total = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const L = Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+    segs.push({ a: pts[i - 1], b: pts[i], L, start: total, index: i - 1 });
+    total += L;
+  }
+  const target = total * f;
+  const seg = segs.find(sg => target <= sg.start + sg.L) || segs[segs.length - 1];
+  const t = seg.L ? (target - seg.start) / seg.L : 0;
+  return { x: seg.a.x + (seg.b.x - seg.a.x) * t, y: seg.a.y + (seg.b.y - seg.a.y) * t, seg: seg.index };
+}
+// add a bend where the wire's drawn path is halfway between its pins
+function addBend(id){
+  const w = S.wires.find(x => x.id === id);
+  if (!w) return;
+  ensureBends(w);
+  if (w.bends.length >= 4) return;
+  const geo = wireGeom(w);
+  const mid = pathPointAt(geo.pts, 0.5);
+  // pts = [a, corner, bend0, corner, bend1, ..., b]: the anchor before segment s is pts[2*floor(s/2)]
+  const leg = Math.floor(mid.seg / 2);            // the leg between anchors leg and leg+1
+  w.bends.splice(leg, 0, { x: mid.x - geo.mid.x, y: mid.y - geo.mid.y });
+  renderWireTool(); updateWires();
+}
+function removeBend(id, i){
+  const w = S.wires.find(x => x.id === id);
+  if (!w) return;
+  ensureBends(w);
+  if (w.bends.length > 1) { w.bends.splice(i, 1); renderWireTool(); updateWires(); }
+}
+function deleteWire(id){
+  logAct('WIRE DELETED', '');
+  S.wires = S.wires.filter(x => x.id !== id);
+  S.sel = null;
+  renderScene(); renderProps();
+}
+function renderWireTool(){
+  const old = $('#wireTool'); if (old) old.remove();
+  if (!S.sel || S.sel.kind !== 'wire') return;
+  const w = S.wires.find(x => x.id === S.sel.id); if (!w) return;
+  const geo = wireGeom(w); if (!geo) return;
+  const g = el('g', { id: 'wireTool' }, $('#stage'));
+  geo.bends.forEach((_, i) => {
+    const h = el('circle', { class: 'wh', r: 8, fill: '#38bdf8', stroke: '#0f172a', 'stroke-width': 2, style: 'cursor:move' }, g);
+    h.addEventListener('pointerdown', e => {
+      e.stopPropagation(); e.preventDefault();
+      if (e.button === 2) { removeBend(w.id, i); return; }     // right-click a dot to remove it
+      wireDrag = { id: w.id, i };
+      $('#stage').setPointerCapture(e.pointerId);
+    });
+    h.addEventListener('contextmenu', e => e.preventDefault());
+  });
+  const add = el('g', { 'data-add': w.id, style: 'cursor:pointer' }, g);
+  el('circle', { r: 10, fill: '#16a34a', stroke: '#fff', 'stroke-width': 1.5 }, add);
+  const plus = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff', 'font-size': 15, 'font-weight': 700, style: 'pointer-events:none' }, add);
+  plus.textContent = '+';
+  add.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); addBend(w.id); });
+  const badge = el('g', { 'data-del': w.id, style: 'cursor:pointer' }, g);
+  el('circle', { r: 10, fill: '#e11d48', stroke: '#fff', 'stroke-width': 1.5 }, badge);
+  const t = el('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', fill: '#fff', 'font-size': 14, 'font-weight': 700, style: 'pointer-events:none' }, badge);
+  t.textContent = '×';
+  badge.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); deleteWire(w.id); });
+  // bend handles last, so they sit above the + and × buttons and can always be dragged
+  g.querySelectorAll('.wh').forEach(hd => g.appendChild(hd));
+  positionWireTool();
+}
+// up to n points on the drawn path that are not close to any bend dot, nor to each other
+function freePathSpots(geo, n){
+  const out = [];
+  for (const f of [0.5, 0.25, 0.75, 0.125, 0.875, 0.375, 0.625]) {
+    if (out.length >= n) break;
+    const p = pathPointAt(geo.pts, f);
+    const clear = geo.bends.every(b => Math.hypot(b.x - p.x, b.y - p.y) > 26) && out.every(q => Math.hypot(q.x - p.x, q.y - p.y) > 26);
+    if (clear) out.push(p);
+  }
+  return out;
+}
+function positionWireTool(){
+  const g = $('#wireTool'); if (!g || !S.sel) return;
+  const w = S.wires.find(x => x.id === S.sel.id); if (!w) return;
+  const geo = wireGeom(w); if (!geo) return;
+  g.querySelectorAll('.wh').forEach((h, i) => {
+    if (geo.bends[i]) { h.setAttribute('cx', geo.bends[i].x); h.setAttribute('cy', geo.bends[i].y); }
+  });
+  // the + and × sit on the drawn path, so they move with the wire, and never on top of a bend dot
+  const spots = freePathSpots(geo, 2);
+  const add = g.querySelector('[data-add]');
+  if (add && spots[0]) add.setAttribute('transform', `translate(${spots[0].x} ${spots[0].y})`);
+  const del = g.querySelector('[data-del]');
+  if (del && spots[1]) del.setAttribute('transform', `translate(${spots[1].x} ${spots[1].y})`);
+}
+function updateSelection(){
+  Object.entries(els.parts).forEach(([id, g]) => {
+    const on = S.sel && S.sel.kind === 'part' && S.sel.id === id;
+    g.classList.toggle('sel', !!on);
+  });
+  Object.entries(els.wires).forEach(([id, e]) => {
+    const on = S.sel && S.sel.kind === 'wire' && S.sel.id === id;
+    e.classList.toggle('sel', !!on);
+  });
+  $$('[data-port]').forEach(p => p.classList.toggle('pend', S.pending === p.dataset.port));
+  renderWireTool();
+}
+function updateVisuals(){
+  refreshStatus();
+  S.parts.forEach(p => {
+    const g = els.parts[p.id]; if (!g) return;
+    const set = (k, v) => { const e = g.querySelector(`[data-dyn="${p.id}:${k}"]`); if (e) e.textContent = v; };
+    const attr = (k, a, v) => { const e = g.querySelector(`[data-dyn="${p.id}:${k}"]`); if (e) e.setAttribute(a, v); };
+    if (isBoard(p)) {
+      const on = boardOn(p);
+      const pw = g.querySelector(`[data-pwr="${p.id}"]`); if (pw) pw.setAttribute('fill', on ? '#22c55e' : '#475569');
+      const pt = g.querySelector(`[data-pwrt="${p.id}"]`); if (pt) pt.textContent = on ? 'ON' : 'OFF';
+      SPEC[p.type].ports.forEach(q => {
+        const pk = pinKeyOf(p.id + '.' + q.id); if (!pk) return;
+        const st = p.p.pins[pk.pin];
+        const c = g.querySelector(`[data-port="${p.id}.${q.id}"]`);
+        if (c) c.setAttribute('fill', st && st.mode === 1 ? (st.out ? '#34d399' : '#065f46') : '#cbd5e1');
+      });
+      return;
+    }
+    switch (p.type) {
+      case 'psu':
+        attr('lamp', 'fill', p.p.tripped ? '#ef4444' : (Number(p.p.on) === 1 ? '#22c55e' : '#475569'));
+        break;
+      case 'dht': {
+        const v = p.p.live || { t: NaN, h: NaN };
+        set('val', isNaN(v.t) ? 'no response' : `${v.t} °C · ${v.h} %`);
+        set('model', p.p.model || 'DHT11');
+        break;
+      }
+      case 'pot':
+        attr('knob', 'transform', `rotate(${-135 + p.p.pos * 2.7} 50 44)`);
+        set('val', `${Math.round(p.p.pos)} %`);
+        break;
+      case 'ldr':
+        attr('lux', 'opacity', String(0.15 + 0.85 * (p.p.lux / 1000)));
+        set('val', `${Math.round(p.p.lux)} lux`);
+        break;
+      case 'soil':
+        set('val', `${Math.round(p.p.moisture)} % wet`);
+        break;
+      case 'sound':
+        attr('cone', 'r', String(5 + 9 * (p.p.level / 100)));
+        set('val', `${Math.round(p.p.level)} % · DO ${p.p.level > p.p.thr ? 'HIGH' : 'LOW'}`);
+        break;
+      case 'btn':
+        attr('cap', 'fill', p.p.held ? '#22c55e' : '#ef4444');
+        set('val', p.p.held ? 'pressed' : 'released');
+        break;
+      case 'hc':
+        set('val', `${Math.round(p.p.dist)} cm`);
+        break;
+      case 'pir':
+        attr('lamp', 'fill', Number(p.p.motion) ? '#facc15' : '#475569');
+        set('val', Number(p.p.motion) ? 'motion' : 'still');
+        break;
+      case 'ir':
+        attr('lamp', 'fill', Number(p.p.obstacle) ? '#f97316' : '#475569');
+        set('val', Number(p.p.obstacle) ? 'object (LOW)' : 'clear (HIGH)');
+        break;
+      case 'touch':
+        attr('pad', 'fill', Number(p.p.touched) ? '#22c55e' : '#475569');
+        set('val', Number(p.p.touched) ? 'touched' : 'open');
+        break;
+      case 'led': {
+        const drv = ledDrive(p);
+        const lit = !!drv;
+        const d = lit ? drv.duty : 0;
+        const c = LED_COLORS[p.p.color || 'red'];
+        attr('lamp', 'fill', lit ? c.on : c.off);
+        attr('lamp', 'opacity', String(lit ? 0.3 + 0.7 * d : 1));
+        set('val', p.p.burnt ? 'burnt out' : (lit ? 'ON' : 'off') + ' · ' + c.name);
+        break;
+      }
+      case 'buzz': {
+        const on = buzzerOn(p);
+        attr('lamp', 'fill', on ? '#fbbf24' : '#3f3f46');
+        set('val', on ? 'beeping' : 'silent');
+        break;
+      }
+      case 'rgb': {
+        const cath = S.N.groupOf(p.id + '.-').gnd;
+        const d = ['R','G','B'].map(ch => cath ? (netLevel(S.N.groupOf(p.id + '.' + ch)).duty || 0) : 0);
+        attr('comp', 'fill', `rgb(${Math.round(d[0] * 255)},${Math.round(d[1] * 255)},${Math.round(d[2] * 255)})`);
+        set('val', `R ${Math.round(d[0] * 100)}% G ${Math.round(d[1] * 100)}% B ${Math.round(d[2] * 100)}%`);
+        break;
+      }
+      case 'ws': {
+        const on = powered(p.id);
+        for (let i = 0; i < 8; i++) {
+          const c = (p.p.pixels || [])[i];
+          attr('px' + i, 'fill', on && c ? `rgb(${c[0]},${c[1]},${c[2]})` : '#1f2937');
+        }
+        set('val', on ? (p.p.pixels ? 'shows sketch' : 'idle') : 'no power');
+        break;
+      }
+      case 'oled': {
+        const scr = g.querySelector(`[data-dyn="${p.id}:screen"]`);
+        const ready = oledReady(p, null);
+        const key = ready ? JSON.stringify(p.screen || []) : 'off';
+        if (scr && S.screenCache[p.id] !== key) {
+          S.screenCache[p.id] = key;
+          if (!ready) scr.innerHTML = `<text class="tx" x="75" y="60" text-anchor="middle" fill="#64748b">no response</text>`;
+          else if (!p.screen) scr.innerHTML = '';
+          else scr.innerHTML = p.screen.map(r => `<text x="${8 + r.x}" y="${14 + r.y}" fill="#67e8f9" font-family="ui-monospace,monospace" font-size="${8 * r.size + 2}">${esc(r.s)}</text>`).join('');
+        }
+        break;
+      }
+      case 'servo':
+        attr('arm', 'transform', `rotate(${p.p.angle - 90} 55 40)`);
+        set('val', Math.round(p.p.angle) + '°');
+        break;
+      case 'relay':
+        attr('lamp', 'fill', p.p.closed ? '#22c55e' : '#3f3f46');
+        set('val', p.p.closed ? 'ON' : 'off');
+        break;
+      case 'res':
+        set('ohms', ohmLabel(p.p.ohms));
+        break;
+    }
+  });
+  updateWires();
+  $$('[data-port]').forEach(c => c.classList.toggle('pend', S.pending === c.dataset.port));
+  const bad = boardsOf().find(b => b.p.burnt || b.p.short);
+  const err = boardsOf().find(b => b.p.rt.error);
+  $('#statePill').textContent = bad ? (bad.p.burnt ? 'Board damaged' : 'Brownout (short)') : err ? 'Sketch error' : (S.running ? 'Running' : 'Paused');
+  $('#statePill').className = 'pill ' + ((bad || err) ? 'bad' : 'ok');
+  $('#clock').textContent = 't = ' + (S.t / 1000).toFixed(1) + ' s';
+  $('#runBtn').textContent = S.running ? 'Pause' : 'Run';
+  $('#speedBtn').textContent = S.speed + 'x';
+  const banner = $('#banner');
+  if (bad && bad.p.burnt) { banner.style.display = 'block'; banner.textContent = bad.id + ': a 5 V signal reached a 3.3 V pin, or a pin was damaged. Pull the wire, then press Power cycle. Real boards often do not survive this.'; }
+  else if (bad) { banner.style.display = 'block'; banner.textContent = bad.id + ': a supply is shorted to GND. The board resets. Remove the wire that joins them, then press Power cycle.'; }
+  else banner.style.display = 'none';
+}
+
+// ============================================================================
+// 8. PANELS
+// ============================================================================
+let paletteTab = 'sensor';
+function renderPalette(){
+  const pal = $('#palette');
+  const tabs = `<div class="ptabs">${PALETTE_TABS.map(([k, l]) => `<button class="ptab ${paletteTab === k ? 'on' : ''}" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  if (paletteTab === 'mcu') {
+    const names = boardsOf().map(b => b.id).join(', ');
+    body = `<div class="pitem" data-add-board="esp" style="cursor:pointer"><div>Add ESP32 DevKit<small>WiFi + Bluetooth · 3.3 V logic · 12-bit ADC</small></div><span class="plus">+</span></div>
+      <div class="pitem" data-add-board="uno" style="cursor:pointer"><div>Add Arduino UNO R4 WiFi<small>WiFi + BLE · 5 V logic · 14-bit ADC</small></div><span class="plus">+</span></div>
+      <p class="hint" style="margin-top:8px">On the canvas: ${esc(names)}. Click a board to see its pins, size and sketch.</p>`;
+  } else {
+    const group = paletteTab === 'other' ? 'passive' : paletteTab;
+    body = PARTS_PALETTE.filter(it => it.group === group || (paletteTab === 'other' && it.group === 'board')).map(it => `
+    <div class="pitem" draggable="true" data-palette="${it.type}">
+      <div>${esc(it.label)}<small>${esc(SPEC[it.type].name)}</small></div>
+      <span class="plus">+</span>
+    </div>`).join('');
+  }
+  pal.innerHTML = tabs + body;
+}
+function addPart(type, x, y){
+  const count = S.parts.filter(p => p.type === type).length + 1;
+  const id = type + count;
+  const sp = SPEC[type];
+  const p = { id, type, x: Math.round(x - sp.w / 2), y: Math.round(y - sp.h / 2), p: defaultParams(type) };
+  p.p.name = nextName(type);
+  S.parts.push(p);
+  S.sel = { kind: 'part', id };
+  logAct('PART ADDED', p.p.name);
+  renderScene(); renderProps();
+}
+function addBoard(type){
+  const base = type === 'uno' ? 'uno' : 'esp';
+  let n = 1, id = base;
+  while (partById(id)) { n++; id = base + n; }
+  const p = { id, type: base, x: 380 + (n - 1) * 260, y: 40, p: defaultParams(base) };
+  p.p.name = nextName(base);
+  S.parts.push(p);
+  compileSketch(id);
+  logAct('BOARD ADDED', p.p.name);
+  setActive(id);
+  S.sel = { kind: 'part', id };
+  renderScene(); renderProps();
+}
+function defaultParams(type){
+  const o = {};
+  Object.entries((SPEC[type] && SPEC[type].opts) || {}).forEach(([k, v]) => { o[k] = v.def; });
+  Object.entries((SPEC[type] && SPEC[type].ctl) || {}).forEach(([i, c]) => { o[c.key] = c.def !== undefined ? c.def : c.min; });
+  if (isBoard({ type })) {
+    return Object.assign(o, { code: type === 'uno' ? STARTER_UNO : STARTER, pins: {}, rt: newRT(), burnt: false, short: false });
+  }
+  const base = {
+    dht: { temp: 24, hum: 55, live: null }, pot: { pos: 50 }, ldr: { lux: 400 }, soil: { moisture: 40 },
+    hc: { dist: 50 }, sound: { level: 20, thr: 50 }, btn: { held: false }, pir: { motion: 0 }, ir: { obstacle: 0 },
+    touch: { touched: 0 }, rgb: {}, ws: { pixels: null },
+    servo: { angle: 90, target: 90, attachPin: null, attachBoard: null }, relay: { closed: false }
+  }[type] || {};
+  // a control from SPEC.ctl sets a starting value (dht temp/hum, pot pos, ...)
+  return Object.assign(o, base);
+}
+function userParams(p){ const o = {}; USER_KEYS.forEach(k => { if (p.p && p.p[k] !== undefined) o[k] = p.p[k]; }); return o; }
+function sizeHTML(p){
+  const pct = Math.round(scaleOf(p) * 100);
+  return `<div class="lbl"><span>Size</span><b data-size-lbl="${p.id}">${pct}%</b></div><input type="range" min="50" max="200" step="10" value="${pct}" data-size="${p.id}">`;
+}
+function bindSize(root){
+  $$('[data-size]', root).forEach(r => r.addEventListener('input', () => {
+    const q = partById(r.dataset.size);
+    q.p.scale = Number(r.value) / 100;
+    const l = $(`[data-size-lbl="${q.id}"]`); if (l) l.textContent = r.value + '%';
+    renderScene();
+  }));
+}
+// The sketch editor shows the sketch of one board at a time
+function setActive(id){
+  const b = partById(id); if (!b) return;
+  S.active = id;
+  $('#code').value = b.p.code || '';
+  $('#sketchTitle').textContent = 'Sketch for ' + id + ' (' + SPEC[b.type].name + ')';
+}
+function fmtCtl(v, c){ return Number(v).toFixed(c.step && c.step < 1 ? 1 : 0) + (c.unit || ''); }
+function renderProps(){
+  renderPropsBody();
+  addNameRow();
+  addStatusRow();
+  addBrokerPanel();
+  addNetPanel();
+}
+function renderPropsBody(){
+  const body = $('#propBody');
+  if (!S.sel) { body.innerHTML = '<p class="dim">Click a part or a wire to see its properties.</p>'; return; }
+  if (S.sel.kind === 'wire') {
+    const w = S.wires.find(x => x.id === S.sel.id);
+    if (!w) { S.sel = null; return renderProps(); }
+    const cur = w.color || 'auto';
+    body.innerHTML = `
+      <h3>Wire</h3>
+      <div class="sub">${esc(keyName(w.a))} ↔ ${esc(keyName(w.b))}</div>
+      <div class="info">A wire joins two points. Everything on the same wire is one electrical node (a net). By default the colour shows the net: red 3V3, orange 5V, grey GND, blue GPIO. Drag a blue dot to bend the wire (up to 4 bends). Use + to add a bend. Right-click a dot to remove it.</div>
+      <div class="lbl"><span>Colour</span></div>
+      <select data-wcolor="${w.id}" style="width:100%;margin:4px 0 8px">${['auto', ...Object.keys(WIRE_COLORS)].map(k => `<option value="${k}" ${cur === k ? 'selected' : ''}>${k === 'auto' ? 'auto (by net)' : k}</option>`).join('')}</select>
+      <div class="lbl"><span>Net contains</span><b>${S.N.groupOf(w.a).keys.length} connection points</b></div>
+      <div class="btnrow"><button id="delBtn">Delete wire</button></div>`;
+    $('#delBtn').onclick = () => deleteWire(w.id);
+    $$('select[data-wcolor]', body).forEach(sel => sel.addEventListener('change', () => { w.color = sel.value; updateWires(); }));
+    return;
+  }
+  const p = partById(S.sel.id);
+  if (!p) { S.sel = null; return renderProps(); }
+  if (isBoard(p)) return renderBoardProps(p);
+  const sp = SPEC[p.type];
+  const rows = sp.ports.map(pt => {
+    const key = p.id + '.' + pt.id;
+    const g = S.N.groupOf(key);
+    const others = g.keys.filter(k => k !== key);
+    const conn = others.length ? others.map(keyName).join(', ') : '<span class="dim">open</span>';
+    return `<tr><td>${esc(pt.id)}</td><td>${conn}</td></tr>`;
+  }).join('');
+  const ctl = (sp.ctl || []).map(c => `<div class="lbl"><span>${esc(c.label)}</span><b data-live="${p.id}:c_${c.key}">--</b></div><input type="range" min="${c.min}" max="${c.max}" step="${c.step || 1}" value="${p.p[c.key]}" data-range="${p.id}|${c.key}">`).join('');
+  const optHTML = Object.entries(sp.opts || {}).map(([f, o]) => `<div class="lbl"><span>${esc(o.label)}</span></div><select data-pset="${p.id}|${f}" style="width:100%;margin:4px 0 8px">${o.choices.map(([v, l]) => `<option value="${v}" ${String(p.p[f]) === String(v) ? 'selected' : ''}>${l}</option>`).join('')}</select>`).join('');
+  const btnNote = p.type === 'btn' ? `<p class="dim" style="font-size:11px">Hold the red cap on the part to press it. While held, its A and B pins are joined.</p>` : '';
+  const liveRow = { dht: 'Sensor sends', led: 'Now', buzz: 'Now', servo: 'Arm now', relay: 'Contacts', oled: 'Display', rgb: 'Output', ws: 'Strip', hc: 'Echo', pir: 'Output', ir: 'Output', touch: 'Output' }[p.type];
+  const live = liveRow ? `<div class="lbl"><span>${liveRow}</span><b data-live="${p.id}:state">--</b></div>` : (p.type === 'dht' ? `<div class="lbl"><span>Sensor sends</span><b data-live="${p.id}:read">--</b></div>` : '');
+  body.innerHTML = `
+    <h3>${esc(sp.name)}</h3>
+    <div class="sub">id ${esc(p.id)} · ${Math.round(p.x)}, ${Math.round(p.y)}</div>
+    <div class="info">${esc(sp.info)}</div>
+    ${sizeHTML(p)}${optHTML}${ctl}${btnNote}${live}
+    <table><tr><th>Pin</th><th>Connected to</th></tr>${rows}</table>
+    <div class="btnrow"><button id="delBtn">Delete part</button></div>`;
+  $$('[data-range]', body).forEach(r => r.addEventListener('input', () => {
+    const [id, f] = r.dataset.range.split('|');
+    partById(id).p[f] = parseFloat(r.value);
+    updateProps();
+  }));
+  $$('select[data-pset]', body).forEach(sel => sel.addEventListener('change', () => {
+    const [id, f] = sel.dataset.pset.split('|');
+    const n = Number(sel.value);
+    partById(id).p[f] = (sel.value !== '' && !isNaN(n)) ? n : sel.value;
+    updateVisuals(); renderProps();
+  }));
+  bindSize(body);
+  $('#delBtn').onclick = () => removePart(p.id);
+  updateProps();
+}
+function renderBoardProps(b){
+  const body = $('#propBody');
+  const pins = b.p.pins;
+  const used = new Set(Object.keys(pins).map(Number));
+  S.wires.forEach(w => [w.a, w.b].forEach(k => { const m = pinKeyOf(k); if (m && m.board === b.id) used.add(m.pin); }));
+  const rows = [...used].sort((a, c) => a - c).map(g => {
+    const k = pkey(b.id, g);
+    const others = S.N.groupOf(k).keys.filter(x => x !== k && !BK.test(x)).map(keyName).join(', ') || '<span class="dim">nothing</span>';
+    const st = pins[g];
+    const label = b.type === 'uno' ? pinName('uno', g) : 'GPIO ' + g;
+    const mode = st ? ['INPUT','OUTPUT','INPUT_PULLUP'][st.mode] + (st.pwm != null ? ' (PWM)' : '') : '<span class="dim">unset</span>';
+    return `<tr><td>${label}</td><td>${mode}</td><td data-live="pin:${g}">--</td><td>${others}</td></tr>`;
+  }).join('');
+  const info = SPEC[b.type].info;
+  body.innerHTML = `
+    ${sizeHTML(b)}
+    <h3>${esc(SPEC[b.type].name)}</h3>
+    <div class="sub">${esc(b.id)} · microcontroller · ${b.type === 'uno' ? '5 V logic · WiFi + BLE' : '3.3 V logic · WiFi + Bluetooth'}</div>
+    <div class="info">${esc(info)}</div>
+    <table><tr><th>Pin</th><th>Mode (set by sketch)</th><th>Level now</th><th>Connected to</th></tr>${rows || '<tr><td colspan="4" class="dim">No pins used yet. Call pinMode in setup().</td></tr>'}</table>
+    <div class="btnrow"><button id="gotoCodeBtn">Edit this board's sketch ↓</button>${boardsOf().length > 1 ? '<button id="rmBoardBtn">Remove board</button>' : ''}</div>`;
+  bindSize(body);
+  $('#gotoCodeBtn').onclick = () => { setActive(b.id); $('#code').scrollIntoView({ behavior: 'smooth', block: 'center' }); $('#code').focus(); };
+  const rm = $('#rmBoardBtn'); if (rm) rm.onclick = () => removePart(b.id);
+  updateProps();
+}
+// the live readings shown in the properties panel
+function liveText(p){
+  const o = {};
+  switch (p.type) {
+    case 'dht': { const v = p.p.live; o.read = v && !isNaN(v.t) ? `${v.t} °C · ${v.h} %` : 'no reading yet'; break; }
+    case 'led': o.state = p.p.burnt ? 'burnt out' : (outputLit(p) ? 'ON' : 'off'); break;
+    case 'buzz': o.state = buzzerOn(p) ? 'beeping' : 'silent'; break;
+    case 'oled': o.state = oledReady(p, null) ? 'responding' : 'no response'; break;
+    case 'servo': o.state = Math.round(p.p.angle) + '° (target ' + Math.round(p.p.target) + '°)'; break;
+    case 'relay': o.state = p.p.closed ? 'closed (COM to NO)' : 'open'; break;
+    case 'hc': o.state = (powered(p.id) ? 'echo ' + Math.round(p.p.dist * 58) + ' µs' : 'no power'); break;
+    case 'pir': o.state = Number(p.p.motion) ? 'HIGH (motion)' : 'LOW (still)'; break;
+    case 'ir': o.state = Number(p.p.obstacle) ? 'LOW (object)' : 'HIGH (clear)'; break;
+    case 'touch': o.state = Number(p.p.touched) ? 'HIGH (touched)' : 'LOW (open)'; break;
+    case 'sound': o.state = 'DO ' + (p.p.level > p.p.thr ? 'HIGH' : 'LOW'); break;
+    case 'rgb': case 'ws': o.state = (els.parts[p.id] && els.parts[p.id].querySelector(`[data-dyn="${p.id}:val"]`) || {}).textContent || '--'; break;
+  }
+  (SPEC[p.type].ctl || []).forEach(c => { o['c_' + c.key] = fmtCtl(p.p[c.key], c); });
+  return o;
+}
+function updateProps(){
+  if (!S.sel) return;
+  if (S.sel.kind !== 'part') return;
+  const p = partById(S.sel.id);
+  if (!p) return;
+  if (isBoard(p)) {
+    $$('[data-live^="pin:"]').forEach(c => {
+      const g = +c.dataset.live.split(':')[1];
+      const lvl = netLevel(S.N.groupOf(pkey(p.id, g)));
+      c.textContent = lvl.kind === 'floating' ? 'floating' : (lvl.v ? 'HIGH' : 'LOW') + ' (' + lvl.kind + ')';
+    });
+    return;
+  }
+  Object.entries(liveText(p)).forEach(([k, v]) => {
+    const e = document.querySelector(`[data-live="${p.id}:${k}"]`); if (e) e.textContent = v;
+  });
+  $$('[data-range]').forEach(r => {
+    const [id, f] = r.dataset.range.split('|');
+    if (id === p.id && document.activeElement !== r) r.value = p.p[f];
+  });
+}
+function renderWarnings(){
+  const list = Object.values(S.warn);
+  $('#warns').innerHTML = list.length
+    ? list.map(w => `<div class="${w.error ? 'e' : ''}">${esc(w.text)}</div>`).join('')
+    : '<div class="n">No electrical warnings. The wiring and the sketch look sane.</div>';
+}
+function renderSerial(){
+  const box = $('#serial');
+  const near = box.scrollTop + box.clientHeight >= box.scrollHeight - 20;
+  box.innerHTML = S.serial.map(l => `<div><i>[${l.time}s]</i><span style="color:${l.type === 'err' ? '#fb7185' : 'var(--txt)'}">${esc(l.text)}</span></div>`).join('');
+  if (near) box.scrollTop = box.scrollHeight;
+}
+function removePart(id){
+  const target = partById(id);
+  if (isBoard(target) && boardsOf().length <= 1) return;
+  const wasBoard = isBoard(target);
+  S.parts = S.parts.filter(p => p.id !== id);
+  S.wires = S.wires.filter(w => !w.a.startsWith(id + '.') && !w.b.startsWith(id + '.'));
+  S.sel = null;
+  if (wasBoard && S.active === id) setActive(boardsOf()[0].id);
+  logAct('PART REMOVED', nameOf(target));
+  renderScene(); renderProps();
+}
+function selectItem(sel){
+  S.sel = sel;
+  if (sel && sel.kind === 'part' && isBoard(partById(sel.id))) setActive(sel.id);
+  updateSelection();
+  renderProps();
+}
+
+// ============================================================================
+// 9. INTERACTION
+// ============================================================================
+function svgPoint(evt){
+  const svg = $('#stage');
+  const pt = svg.createSVGPoint();
+  pt.x = evt.clientX; pt.y = evt.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+function addWire(a, b){
+  if (a === b) return;
+  const exists = S.wires.some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a));
+  if (exists) return;
+  S.wires.push({ id: 'w' + (++idCounter), a, b });
+}
+function portClick(key){
+  if (!S.pending) { S.pending = key; updateSelection(); return; }
+  if (S.pending === key) { S.pending = null; updateSelection(); return; }
+  addWire(S.pending, key);
+  S.pending = null;
+  renderScene();
+  renderProps();
+}
+let drag = null, holdId = null, wireDrag = null;
+$('#stage').addEventListener('pointerdown', e => {
+  const port = e.target.closest('[data-port]');
+  const hold = e.target.closest('[data-hold]');
+  const wire = e.target.closest('[data-wire]');
+  const body = e.target.closest('[data-body]');
+  if (port) { e.preventDefault(); portClick(port.dataset.port); return; }
+  if (hold) {
+    const p = partById(hold.dataset.hold); holdId = p.id; p.p.held = true; updateVisuals(); return;
+  }
+  if (wire) { selectItem({ kind: 'wire', id: wire.dataset.wire }); return; }
+  if (body) {
+    const p = partById(body.dataset.body);
+    const pt = svgPoint(e);
+    drag = { id: p.id, dx: pt.x - p.x, dy: pt.y - p.y, moved: false, sx: pt.x, sy: pt.y };
+    $('#stage').setPointerCapture(e.pointerId);
+    selectItem({ kind: 'part', id: p.id });
+  }
+  if (!port && !hold && !wire && !body && S.sel) selectItem(null);
+});
+$('#stage').addEventListener('pointermove', e => {
+  if (wireDrag) {
+    const w = S.wires.find(x => x.id === wireDrag.id);
+    const geo = w && wireGeom(w);
+    if (geo) {
+      let pt = svgPoint(e);
+      if (geo.bends.length === 1) pt = snapVia(pt, geo.a, geo.b);
+      ensureBends(w);
+      w.bends[wireDrag.i] = { x: pt.x - geo.mid.x, y: pt.y - geo.mid.y };
+      updateWires();
+    }
+  }
+  if (drag) {
+    const pt = svgPoint(e);
+    if (Math.abs(pt.x - drag.sx) + Math.abs(pt.y - drag.sy) > 3) drag.moved = true;
+    const p = partById(drag.id);
+    p.x = Math.round(pt.x - drag.dx); p.y = Math.round(pt.y - drag.dy);
+    els.parts[p.id].setAttribute('transform', partTransform(p));
+    updateWires();
+  }
+});
+$('#stage').addEventListener('pointerup', () => {
+  if (holdId) { const p = partById(holdId); if (p) p.p.held = false; holdId = null; updateVisuals(); }
+  if (drag) { drag = null; }
+  wireDrag = null;
+});
+$('#stage').addEventListener('dragover', e => e.preventDefault());
+$('#stage').addEventListener('drop', e => {
+  e.preventDefault();
+  const type = e.dataTransfer.getData('text/plain');
+  if (!type || !SPEC[type] || isBoard({ type })) return;
+  const pt = svgPoint(e);
+  addPart(type, pt.x, pt.y);
+});
+$('#palette').addEventListener('dragstart', e => {
+  const it = e.target.closest('[data-palette]'); if (!it) return;
+  e.dataTransfer.setData('text/plain', it.dataset.palette);
+});
+$('#palette').addEventListener('click', e => {
+  const tab = e.target.closest('[data-tab]');
+  if (tab) { paletteTab = tab.dataset.tab; renderPalette(); return; }
+  const ab = e.target.closest('[data-add-board]');
+  if (ab) { addBoard(ab.dataset.addBoard); return; }
+  const it = e.target.closest('[data-palette]'); if (!it) return;
+  addPart(it.dataset.palette, 150 + Math.random() * 120, 120 + Math.random() * 200);
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { S.pending = null; updateSelection(); }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
+    if (!S.sel) return;
+    if (S.sel.kind === 'wire') deleteWire(S.sel.id);
+    else removePart(S.sel.id);
+  }
+});
+$('#code').addEventListener('input', e => {
+  const b = partById(S.active); if (!b) return;
+  b.p.code = e.target.value;
+  compileSketch(b.id);
+  updateVisuals();
+});
+$('#loadStarterBtn').onclick = () => {
+  const b = partById(S.active); if (!b) return;
+  b.p.code = b.type === 'uno' ? STARTER_UNO : STARTER; $('#code').value = b.p.code; compileSketch(b.id);
+};
+$('#runBtn').onclick = () => { S.running = !S.running; updateVisuals(); };
+$('#speedBtn').onclick = () => { S.speed = S.speed === 1 ? 2 : 1; updateVisuals(); };
+$('#clearWiresBtn').onclick = () => { S.wires = []; S.pending = null; S.sel = null; renderScene(); renderProps(); };
+$('#resetBtn').onclick = () => {
+  // Power cycle: keep parts and wires, restart every board
+  S.t = 0;
+  boardsOf().forEach(b => { b.p.pins = {}; b.p.burnt = false; b.p.short = false; compileSketch(b.id); });
+  S.parts.forEach(p => { if (!isBoard(p)) p.p.burnt = false; if (p.type === 'psu') p.p.tripped = false; });
+  S.parts.forEach(p => { if (p.type === 'oled') p.screen = null; if (p.type === 'ws') p.p.pixels = null; });
+  S.serial = []; S.screenCache = {};
+  logSerial('--- power cycle ---', 'out');
+  renderScene(); renderProps();
+};
+
+// Zoom and the resizable work area
+let zoom = 1;
+let viewC = { x: 250, y: 160 };   // the point at the centre of the view
+// The drawing shows the box at 1 unit = 1 px at 100% zoom; a bigger box shows more area
+function syncView(){
+  const box = $('#stageScroll'); if (!box) return;
+  const W = Math.max(50, box.clientWidth), H = Math.max(50, box.clientHeight);
+  const vw = W / zoom, vh = H / zoom;
+  const vx = viewC.x - vw / 2, vy = viewC.y - vh / 2;
+  const svg = $('#stage');
+  svg.setAttribute('viewBox', `${vx} ${vy} ${vw} ${vh}`);
+  const bg = svg.querySelector('rect');
+  if (bg) { bg.setAttribute('x', vx); bg.setAttribute('y', vy); bg.setAttribute('width', vw); bg.setAttribute('height', vh); }
+}
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', () => syncView());
+function setZoom(z){
+  zoom = clamp(Math.round(z * 100) / 100, 0.5, 2.5);
+  syncView();
+  $('#zoomPill').textContent = Math.round(zoom * 100) + '%';
+}
+$('#zoomInBtn').onclick = () => setZoom(zoom + 0.25);
+$('#zoomOutBtn').onclick = () => setZoom(zoom - 0.25);
+$('#zoomFitBtn').onclick = () => setZoom(1);
+
+// Corner handles: drag any corner to resize the work area
+let rz = null;
+$$('.rz').forEach(h => {
+  h.addEventListener('pointerdown', e => {
+    e.preventDefault(); e.stopPropagation();
+    const wrap = $('#stageWrap'), r = wrap.getBoundingClientRect(), cs = getComputedStyle(wrap);
+    rz = { dir: h.dataset.dir, x: e.clientX, y: e.clientY, w: r.width, h: r.height,
+      ml: parseFloat(cs.marginLeft) || 0, mt: parseFloat(cs.marginTop) || 0 };
+    h.setPointerCapture(e.pointerId);
+  });
+  h.addEventListener('pointermove', e => {
+    if (!rz) return;
+    const wrap = $('#stageWrap'), dx = e.clientX - rz.x, dy = e.clientY - rz.y;
+    let w = rz.w, hh = rz.h;
+    if (rz.dir.includes('e')) w = rz.w + dx;
+    if (rz.dir.includes('w')) w = rz.w - dx;
+    if (rz.dir.includes('s')) hh = rz.h + dy;
+    if (rz.dir.includes('n')) hh = rz.h - dy;
+    w = Math.max(320, w); hh = Math.max(300, hh);
+    wrap.style.width = w + 'px'; wrap.style.height = hh + 'px';
+    if (rz.dir.includes('w')) wrap.style.marginLeft = (rz.ml + (rz.w - w)) + 'px';
+    if (rz.dir.includes('n')) wrap.style.marginTop = (rz.mt + (rz.h - hh)) + 'px';
+    syncView();
+  });
+  const end = () => { rz = null; };
+  h.addEventListener('pointerup', end);
+  h.addEventListener('pointercancel', end);
+});
+
+// Undo / redo: snapshots of the circuit, taken when an edit settles
+function circuit(){
+  return {
+    parts: S.parts.map(p => ({ id: p.id, type: p.type, x: p.x, y: p.y, p: userParams(p) })),
+    wires: S.wires.map(w => ({ id: w.id, a: w.a, b: w.b, bends: w.bends || null, color: w.color || null }))
+  };
+}
+let undoStack = [], redoStack = [], lastSnap = null, pointerDown = false;
+function updateUndoButtons(){
+  $('#undoBtn').disabled = !undoStack.length;
+  $('#redoBtn').disabled = !redoStack.length;
+}
+function checkpoint(){
+  if (pointerDown || lastSnap === null) return;      // wait until a drag or slider move ends
+  const cur = JSON.stringify(circuit());
+  if (cur !== lastSnap) {
+    undoStack.push(lastSnap);
+    if (undoStack.length > 100) undoStack.shift();
+    redoStack = [];
+    lastSnap = cur;
+    updateUndoButtons();
+  }
+}
+function applySnap(json){
+  const snap = JSON.parse(json);
+  S.parts = snap.parts.map(q => ({ id: q.id, type: q.type, x: q.x, y: q.y, p: Object.assign(defaultParams(q.type), q.p) }));
+  S.wires = snap.wires.map(w => ({ id: w.id, a: w.a, b: w.b, bends: w.bends || undefined, color: w.color || undefined }));
+  S.sel = null; S.pending = null;
+  boardsOf().forEach(b => compileSketch(b.id));
+  setActive(partById(S.active) ? S.active : boardsOf()[0].id);
+  renderScene(); renderProps();
+  lastSnap = JSON.stringify(circuit());
+  updateUndoButtons();
+}
+function undo(){
+  checkpoint();
+  if (!undoStack.length) return;
+  redoStack.push(JSON.stringify(circuit()));
+  applySnap(undoStack.pop());
+}
+function redo(){
+  if (!redoStack.length) return;
+  undoStack.push(JSON.stringify(circuit()));
+  applySnap(redoStack.pop());
+}
+$('#undoBtn').onclick = undo;
+$('#redoBtn').onclick = redo;
+document.addEventListener('keydown', e => {
+  const typing = ['TEXTAREA', 'INPUT'].includes(document.activeElement && document.activeElement.tagName);
+  if (typing || !(e.ctrlKey || e.metaKey)) return;
+  const k = e.key.toLowerCase();
+  if (k === 'z' && !e.shiftKey) { e.preventDefault(); undo(); }
+  else if (k === 'y' || (k === 'z' && e.shiftKey)) { e.preventDefault(); redo(); }
+});
+document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+document.addEventListener('pointerup', () => { pointerDown = false; }, true);
+document.addEventListener('pointercancel', () => { pointerDown = false; }, true);
+
+// Buzzer sound: a Web Audio tone that plays while any buzzer is switched on
+let audioCtx = null, buzzTone = null, soundOn = false;
+function setBuzzer(on){
+  if (!soundOn || !audioCtx) on = false;
+  if (on && !buzzTone) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'square'; o.frequency.value = 2700; g.gain.value = 0.06;
+    o.connect(g); g.connect(audioCtx.destination); o.start();
+    buzzTone = o;
+  } else if (!on && buzzTone) {
+    buzzTone.stop(); buzzTone = null;
+  }
+}
+$('#soundBtn').onclick = () => {
+  soundOn = !soundOn;
+  if (soundOn) {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } else setBuzzer(false);
+  $('#soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+};
+
+// ============================================================================
+// 9b. SESSION, ACTIVITY LOG, PRINT SCREEN REPORT, EXIT, THEME, DEVICE NAMES
+// ============================================================================
+const SESSION = { name: '', regno: '', project: '', startedAt: null, endedAt: null, started: false, ended: false, testMode: false, ip: '' };
+const ACTLOG = [];
+const SHORT_NAME = { esp: 'ESP32', uno: 'UNO R4 WiFi' };
+function nameOf(p){ return (p.p && p.p.name) || SHORT_NAME[p.type] || (SPEC[p.type] ? SPEC[p.type].name : p.id); }
+function nextName(type){
+  const base = SHORT_NAME[type] || (SPEC[type] ? SPEC[type].name : type);
+  let n = 1, name;
+  do { name = base + ' ' + n; n++; } while (S.parts.some(q => nameOf(q) === name));
+  return name;
+}
+// a board is ON when it has a live supply, runs its sketch and has not burnt out
+function boardOn(b){ return !!(boardHasSupply(b) && !b.p.burnt && !b.p.short); }
+const pad2 = n => String(n).padStart(2, '0');
+function stampDate(d){ return pad2(d.getDate()) + '-' + pad2(d.getMonth() + 1) + '-' + d.getFullYear(); }
+function stampTime(d){ return pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds()); }
+function logAct(event, detail){
+  if (!SESSION.started) return;
+  const d = new Date();
+  ACTLOG.push({ at: stampDate(d) + ' ' + stampTime(d), elapsed: Math.round((d - SESSION.startedAt) / 1000), event, detail: detail || '' });
+  if (ACTLOG.length > 2000) ACTLOG.splice(0, ACTLOG.length - 2000);
+  renderActLog();
+}
+function renderActLog(){
+  const box = $('#actlog'); if (!box) return;
+  box.innerHTML = ACTLOG.map(a => `<div><i>[${esc(a.at)}]</i><span>${esc(a.event)}${a.detail ? ' · ' + esc(a.detail).replace(/\n/g, ' ⏎ ') : ''}</span></div>`).join('');
+  box.scrollTop = box.scrollHeight;
+}
+function targetName(el){
+  if (!el || !el.tagName) return 'lab page';
+  if (el.id === 'code') return 'sketch editor';
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'INPUT') return (el.id || el.tagName.toLowerCase()) + ' field';
+  return 'lab page';
+}
+// the log keeps the pasted, copied or cut text itself (up to 5,000 characters per entry)
+function clipText(t){
+  const MAX = 5000, s = String(t);
+  return s.length > MAX ? s.slice(0, MAX) + ' …[cut: ' + s.length + ' characters in total]' : s;
+}
+['paste', 'copy', 'cut'].forEach(kind => document.addEventListener(kind, e => {
+  if (!SESSION.started) return;
+  const text = kind === 'paste'
+    ? ((e.clipboardData && e.clipboardData.getData('text')) || '')
+    : String(window.getSelection ? window.getSelection() : '');
+  logAct(kind.toUpperCase(), '[' + targetName(e.target) + '] ' + (clipText(text) || '(empty)'));
+}, true));
+$('#code').addEventListener('change', () => {
+  const b = partById(S.active);
+  logAct('SKETCH SAVED', (b ? nameOf(b) : '') + ', ' + $('#code').value.length + ' characters');
+});
+function fsError(err){ logAct('FULL SCREEN FAILED', String((err && err.message) || err)); }
+function toggleFullscreen(){
+  try {
+    const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+    if (p && p.catch) p.catch(fsError);
+  } catch (err) { fsError(err); }
+}
+document.addEventListener('fullscreenchange', () => {
+  const on = !!document.fullscreenElement;
+  $('#fsBtn').textContent = on ? 'Exit full screen' : 'Full screen';
+  logAct(on ? 'FULL SCREEN ON' : 'FULL SCREEN OFF', '');
+});
+document.addEventListener('visibilitychange', () => logAct(document.hidden ? 'TAB HIDDEN' : 'TAB VISIBLE', ''));
+$('#fsBtn').onclick = toggleFullscreen;
+$('#themeBtn').onclick = () => {
+  const light = document.body.classList.toggle('light');
+  $('#themeBtn').textContent = light ? 'Dark mode' : 'Light mode';
+};
+
+// landing page: name, registration number and project title are needed before the lab opens
+function startSession(){
+  const name = $('#inName').value.trim(), regno = $('#inReg').value.trim(), project = $('#inProject').value.trim();
+  if (!name || !regno || !project) { $('#landErr').textContent = 'Please fill in name, registration number and project title.'; return; }
+  Object.assign(SESSION, { name, regno, project, startedAt: new Date(), started: true });
+  $('#landing').hidden = true;
+  $('#whoPill').textContent = name + ' · ' + regno;
+  $('#whoPill').title = project;
+  const strip = $('#idStrip');
+  strip.innerHTML = '';
+  const st = SESSION.startedAt;
+  [['Name', name], ['Reg. no.', regno], ['Project title', project], ['Started', stampDate(st) + ' ' + stampTime(st)]].forEach(([k, v]) => {
+    const s = document.createElement('span');
+    const b = document.createElement('b'); b.textContent = k + ':';
+    s.appendChild(b); s.appendChild(document.createTextNode(' ' + v));
+    strip.appendChild(s);
+  });
+  strip.hidden = false;
+  logAct('SESSION START', name + ' | ' + regno + ' | ' + project);
+  SESSION.testMode = !!$('#inTest').checked;
+  if (SESSION.testMode) { logAct('TEST MODE ON', 'full screen requested'); toggleFullscreen(); }
+  fetchIP().then(ip => { SESSION.ip = ip; logAct('SYSTEM IP', ip); });
+}
+$('#startBtn').onclick = startSession;
+['inName', 'inReg', 'inProject'].forEach(id => $('#' + id).addEventListener('keydown', e => { if (e.key === 'Enter') startSession(); }));
+
+// ---- Servers: publish and subscribe from the Properties panel ----
+// MQTT broker: topics with + and # wildcards. CoAP and web server: exact paths.
+const SRV = {
+  mqtt: { title: 'MQTT broker', pub: 'Publish a message', pubPh: 'topic, e.g. home/room/temp', msgPh: 'message, e.g. 23.5', sub: 'Subscribe to a topic', subPh: 'topic filter, e.g. home/# or home/+/temp', pubBtn: 'Publish', subBtn: 'Subscribe' },
+  coap: { title: 'CoAP server', pub: 'PUT a value to a resource', pubPh: 'resource, e.g. /sensors/temp', msgPh: 'value, e.g. 23.5', sub: 'OBSERVE a resource', subPh: 'resource, e.g. /sensors/temp', pubBtn: 'PUT', subBtn: 'Observe' },
+  web:  { title: 'Web server', pub: 'POST a value to a path', pubPh: 'path, e.g. /dashboard', msgPh: 'body, e.g. 23.5', sub: 'GET a path (keeps watching it)', subPh: 'path, e.g. /dashboard', pubBtn: 'POST', subBtn: 'GET' }
+};
+const BROKER = {};   // part id -> { subs: [{ id, filter, inbox: [] }], log: [], res: {}, seq }
+function brokerOf(id){ return BROKER[id] || (BROKER[id] = { subs: [], log: [], res: {}, seq: 0 }); }
+// MQTT topic matching: + is one level, # is all remaining levels
+function mqttMatch(filter, topic){
+  const f = filter.split('/'), t = topic.split('/');
+  for (let i = 0; i < f.length; i++) {
+    if (f[i] === '#') return true;
+    if (i >= t.length) return false;
+    if (f[i] !== '+' && f[i] !== t[i]) return false;
+  }
+  return f.length === t.length;
+}
+function topicMatch(type, filter, topic){ return type === 'mqtt' ? mqttMatch(filter, topic) : filter === topic; }
+function brokerLog(b, text){
+  b.log.push(stampTime(new Date()) + '  ' + text);
+  if (b.log.length > 300) b.log.splice(0, b.log.length - 300);
+}
+function brokerPublish(p, topic, msg){
+  const b = brokerOf(p.id), t = SRV[p.type];
+  b.res[topic] = msg;   // the last value kept for this topic or path
+  brokerLog(b, t.pubBtn + ' ' + topic + ' = ' + msg);
+  b.subs.forEach(s => {
+    if (!topicMatch(p.type, s.filter, topic)) return;
+    s.inbox.push({ topic, msg, at: stampTime(new Date()) });
+    if (s.inbox.length > 50) s.inbox.shift();
+    brokerLog(b, '   delivered to ' + s.filter);
+  });
+  logAct('SERVER ' + t.pubBtn, nameOf(p) + ' ' + topic + ' = ' + msg);
+}
+function renderBrokerView(p){
+  const b = brokerOf(p.id);
+  const subsBox = $('#mqSubs'), logBox = $('#mqLog');
+  if (!subsBox || !logBox) return;
+  subsBox.innerHTML = b.subs.length ? '' : '<p class="dim" style="font-size:11px;margin:0 0 6px">Nothing subscribed yet.</p>';
+  b.subs.forEach(s => {
+    const row = document.createElement('div');
+    row.className = 'mqsub';
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:6px';
+    const f = document.createElement('b'); f.textContent = s.filter;
+    const un = document.createElement('button'); un.textContent = 'Unsubscribe';
+    un.onclick = () => {
+      b.subs = b.subs.filter(x => x.id !== s.id);
+      logAct('SERVER UNSUBSCRIBE', nameOf(p) + ' ' + s.filter);
+      renderBrokerView(p);
+    };
+    head.appendChild(f); head.appendChild(un);
+    row.appendChild(head);
+    const recent = s.inbox.slice(-3);
+    const got = document.createElement('div');
+    got.style.cssText = 'font-size:11px;color:var(--mut);margin-top:3px;white-space:pre-wrap';
+    got.textContent = recent.length ? recent.map(m => m.at + '  ' + m.topic + ' = ' + m.msg).join('\n') : 'nothing received yet';
+    row.appendChild(got);
+    subsBox.appendChild(row);
+  });
+  logBox.innerHTML = b.log.map(l => `<div><span>${esc(l)}</span></div>`).join('');
+  logBox.scrollTop = logBox.scrollHeight;
+}
+function addBrokerPanel(){
+  if (!S.sel || S.sel.kind !== 'part') return;
+  const p = partById(S.sel.id);
+  if (!p || !SRV[p.type]) return;
+  const t = SRV[p.type];
+  $('#propBody').insertAdjacentHTML('beforeend', `
+    <div class="mqpanel">
+      <div class="lbl"><span>${t.pub}</span></div>
+      <input id="mqPubTopic" class="mqin" placeholder="${esc(t.pubPh)}" maxlength="120">
+      <input id="mqPubMsg" class="mqin" placeholder="${esc(t.msgPh)}" maxlength="200">
+      <div class="btnrow"><button id="mqPubBtn">${t.pubBtn}</button></div>
+      <div class="lbl"><span>${t.sub}</span></div>
+      <input id="mqSubTopic" class="mqin" placeholder="${esc(t.subPh)}" maxlength="120">
+      <div class="btnrow"><button id="mqSubBtn">${t.subBtn}</button></div>
+      <div class="lbl"><span>Subscriptions</span></div>
+      <div id="mqSubs" style="margin-top:4px"></div>
+      <div class="lbl"><span>Server log</span></div>
+      <div class="serial" id="mqLog" style="height:150px;margin-top:4px"></div>
+    </div>`);
+  $('#mqPubBtn').onclick = () => {
+    const topic = $('#mqPubTopic').value.trim();
+    const msg = $('#mqPubMsg').value;
+    const b = brokerOf(p.id);
+    const net = netStatus(p);
+    if (!net.ok) { brokerLog(b, '! ' + net.text); renderBrokerView(p); return; }
+    if (!topic || (p.type === 'mqtt' && /[+#]/.test(topic))) brokerLog(b, '! topic or path is empty' + (p.type === 'mqtt' ? ', or it contains + or #' : ''));
+    else brokerPublish(p, topic, msg);
+    renderBrokerView(p);
+  };
+  $('#mqSubBtn').onclick = () => {
+    const filter = $('#mqSubTopic').value.trim();
+    const b = brokerOf(p.id);
+    const net = netStatus(p);
+    if (!net.ok) { brokerLog(b, '! ' + net.text); renderBrokerView(p); return; }
+    if (!filter) brokerLog(b, '! enter a ' + (p.type === 'mqtt' ? 'topic filter' : 'path'));
+    else if (b.subs.some(s => s.filter === filter)) brokerLog(b, '! already watching ' + filter);
+    else {
+      b.subs.push({ id: ++b.seq, filter, inbox: [] });
+      if (p.type === 'mqtt') brokerLog(b, 'SUBSCRIBE ' + filter);
+      else {
+        const cur = b.res[filter];
+        brokerLog(b, t.subBtn + ' ' + filter + ' -> ' + (cur !== undefined ? cur : (p.type === 'web' ? '404 Not Found' : 'no value yet')));
+      }
+      logAct('SERVER SUBSCRIBE', nameOf(p) + ' ' + filter);
+    }
+    renderBrokerView(p);
+  };
+  renderBrokerView(p);
+}
+// ---- Mobile hotspot and WiFi module: the module gets internet when it joins a hotspot ----
+// ---- Network: a node joins an on hotspot by name and password and gets an IP ----
+// Hotspot itself is 192.168.43.1. Joined nodes get 192.168.43.2, .3, ... in part order.
+// Arduino status codes, as WiFi.status() returns them
+const WL = { NO_SHIELD: 255, IDLE: 0, NO_SSID: 1, CONNECT_FAILED: 4, CONNECTED: 3, DISCONNECTED: 6 };
+function netStatus(q){
+  const board = isBoard(q);
+  // a board's join settings come from its sketch (WiFi.begin); a server or module has them in Properties
+  const join = board ? ((q.p.rt && q.p.rt.wifi) || {}) : q.p;
+  if (board && !boardOn(q)) return { code: WL.NO_SHIELD, ok: false, text: 'Not powered. Wire VIN (or 5V) and GND.' };
+  if (q.type === 'wifi' && !powered(q.id)) return { code: WL.NO_SHIELD, ok: false, text: 'Not powered. Connect its VCC to 3V3 or 5V and GND to GND.' };
+  const ssid = (join.ssid || '').trim();
+  if (!ssid) return { code: WL.DISCONNECTED, ok: false, text: board ? 'Not connected. The sketch has not called WiFi.begin(ssid, password).' : 'Not connected. Enter the hotspot name (SSID) to join.' };
+  const hs = S.parts.filter(p => p.type === 'hotspot' && (p.p.ssid || '') === ssid);
+  if (!hs.length) return { code: WL.NO_SSID, ok: false, text: 'Not connected. No hotspot named "' + ssid + '" in the lab.' };
+  const on = hs.find(x => x.p.on !== 0);
+  if (!on) return { code: WL.NO_SSID, ok: false, text: 'Not connected. Hotspot "' + ssid + '" is switched off.' };
+  if ((on.p.pass || '') !== (join.pass || '')) return { code: WL.CONNECT_FAILED, ok: false, text: 'Not connected. Wrong password for "' + ssid + '".' };
+  // a board takes about 2 s of simulated time to join, so the sketch must wait for WL_CONNECTED
+  if (join.at !== undefined && S.t < join.at + 2000) return { code: WL.IDLE, ok: false, text: 'Connecting to "' + ssid + '"...' };
+  return { code: WL.CONNECTED, ok: true, hs: on, text: 'Connected to "' + ssid + '".' };
+}
+function nodesOn(hs){
+  return S.parts.filter(q => (q.type === 'wifi' || SRV[q.type] || isBoard(q)) && netStatus(q).ok && netStatus(q).hs === hs);
+}
+function ipOf(q){
+  const st = netStatus(q);
+  if (!st.ok) return null;
+  return '192.168.43.' + (nodesOn(st.hs).indexOf(q) + 2);
+}
+function wifiStatus(w){ return netStatus(w).text; }
+function addNetPanel(){
+  if (!S.sel || S.sel.kind !== 'part') return;
+  const p = partById(S.sel.id);
+  if (!p || !(p.type === 'hotspot' || p.type === 'wifi' || SRV[p.type])) return;
+  const isHs = p.type === 'hotspot';
+  const clients = isHs ? nodesOn(p) : [];
+  const clientList = clients.length ? clients.map(c => nameOf(c) + '   ' + ipOf(c)).join('\n') : 'none yet';
+  const hint = SRV[p.type] ? '<p class="dim" style="font-size:11px;margin:4px 0">Servers join the hotspot over WiFi, so no wire is needed.</p>' : '';
+  $('#propBody').insertAdjacentHTML('beforeend', `
+    <div class="mqpanel">
+      <div class="lbl"><span>${isHs ? 'Hotspot name (SSID)' : 'Hotspot name to join (SSID)'}</span></div>
+      <input id="netSsid" class="mqin" maxlength="32" value="${esc(p.p.ssid || '')}">
+      <div class="lbl"><span>Password</span></div>
+      <input id="netPass" class="mqin" maxlength="63" value="${esc(p.p.pass || '')}">
+      ${isHs
+        ? `<label style="display:flex;align-items:center;gap:8px;margin:6px 0"><input type="checkbox" id="netOn" ${p.p.on !== 0 ? 'checked' : ''} style="width:auto;margin:0"> Hotspot is on</label>
+           <div class="lbl"><span>Devices connected (name and IP)</span></div>
+           <div class="serial" style="height:auto;min-height:40px;margin:4px 0;white-space:pre-wrap">${esc('192.168.43.1   this hotspot\n' + clientList)}</div>`
+        : `${hint}<p id="netStatus" style="font-size:12px;font-weight:600;margin:6px 0"></p>`}
+    </div>`);
+  const commit = () => {
+    p.p.ssid = $('#netSsid').value.trim();
+    p.p.pass = $('#netPass').value;
+    if (isHs) p.p.on = $('#netOn').checked ? 1 : 0;
+    logAct('NETWORK SETTINGS', nameOf(p) + (isHs ? (p.p.on ? ' on' : ' off') : '') + ', name ' + (p.p.ssid || '(none)'));
+    renderScene(); renderProps();
+  };
+  $('#netSsid').addEventListener('change', commit);
+  $('#netPass').addEventListener('change', commit);
+  if (isHs) $('#netOn').addEventListener('change', commit);
+  else {
+    const st = netStatus(p), ip = ipOf(p), el = $('#netStatus');
+    el.textContent = st.ok ? st.text + ' IP address ' + ip + '.' : st.text;
+    el.style.color = st.ok ? '#34d399' : '#fda4af';
+  }
+}
+// public IP of this network, as seen by the web (a page cannot read the computer's own local address)
+async function fetchIP(){
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const r = await fetch('https://api.ipify.org?format=json', { signal: ctrl.signal });
+    clearTimeout(timer);
+    const data = await r.json();
+    return data.ip || 'not available';
+  } catch (err) {
+    return 'not available';
+  }
+}
+// browser window size changes are logged (after the window stops moving)
+let resizeTimer = null;
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => logAct('WINDOW RESIZED', window.innerWidth + ' × ' + window.innerHeight + ' px'), 400);
+});
+
+// the Properties panel: every device has a name that can be edited
+function addNameRow(){
+  if (!S.sel || S.sel.kind !== 'part') return;
+  const p = partById(S.sel.id); if (!p) return;
+  $('#propBody').insertAdjacentHTML('afterbegin',
+    `<div class="lbl"><span>Device name</span></div><input id="pname" maxlength="40" value="${esc(nameOf(p))}" style="width:100%;margin:4px 0 8px">`);
+  $('#pname').addEventListener('change', () => {
+    const old = nameOf(p);
+    const v = $('#pname').value.trim().slice(0, 40) || old;
+    p.p.name = v;
+    if (v !== old) logAct('RENAMED', old + ' → ' + v);
+    renderScene(); renderProps();
+  });
+}
+
+// ---- Status of a part in its Properties: ON / OFF, and BURNT OUT for an LED ----
+const STATUS_COLOR = { ok: '#34d399', bad: '#fb7185', off: '#94a3b8' };
+function boardStatus(b){
+  if (b.p.burnt) return { text: 'BURNT OUT. A pin was damaged. Pull the wire, then press Power cycle.', cls: 'bad' };
+  if (b.p.short) return { text: 'OFF (brownout: a supply is shorted to GND)', cls: 'bad' };
+  if (!boardHasSupply(b)) return { text: 'OFF (no power: wire VIN or 5V, and GND)', cls: 'off' };
+  if (b.p.rt && b.p.rt.error) return { text: 'ON, but the sketch has an error (see Serial monitor)', cls: 'bad' };
+  return { text: 'ON (running sketch)', cls: 'ok' };
+}
+function partStatus(p){
+  if (isBoard(p)) return boardStatus(p);
+  if (p.p.burnt) return { text: 'BURNED OUT. Reset it in this panel, then press Power cycle.', cls: 'bad' };
+  if (p.type === 'btn') return p.p.held ? { text: 'PRESSED (A and B joined)', cls: 'ok' } : { text: 'Released (A and B open)', cls: 'off' };
+  if (p.type === 'res') return { text: 'Resistor ' + ohmLabel(p.p.ohms) + ' (passive)', cls: 'off' };
+  if (p.type === 'relay') {
+    if (!powered(p.id)) return { text: 'OFF (no power or no ground)', cls: 'off' };
+    return p.p.closed ? { text: 'ON (contacts closed)', cls: 'ok' } : { text: 'OFF (contacts open)', cls: 'off' };
+  }
+  if (p.type === 'psu') {
+    if (p.p.tripped) return { text: 'SHORTED: outputs OFF. Remove the wire that joins + and GND, then press Power cycle.', cls: 'bad' };
+    return Number(p.p.on) === 1 ? { text: 'ON (outputs live)', cls: 'ok' } : { text: 'OFF (output switch is off)', cls: 'off' };
+  }
+  const sp = SPEC[p.type];
+  if (p.type === 'led') {
+    if (p.p.burnt) return { text: 'BURNT OUT. Press Reset LED to replace it.', cls: 'bad' };
+    return outputLit(p) ? { text: 'ON (lit)', cls: 'ok' } : { text: 'OFF (not lit)', cls: 'off' };
+  }
+  if (p.type === 'buzz') return buzzerOn(p) ? { text: 'ON (beeping)', cls: 'ok' } : { text: 'OFF (silent)', cls: 'off' };
+  if (p.type === 'hotspot') return p.p.on !== 0 ? { text: 'ON (sharing internet)', cls: 'ok' } : { text: 'OFF', cls: 'off' };
+  if (SRV[p.type]) return netStatus(p).ok ? { text: 'ON (connected)', cls: 'ok' } : { text: 'OFF (not connected)', cls: 'off' };
+  if (p.type === 'rgb') return ['R', 'G', 'B'].some(c => netLevel(S.N.groupOf(p.id + '.' + c)).v === 1) ? { text: 'ON (a colour is lit)', cls: 'ok' } : { text: 'OFF', cls: 'off' };
+  if (sp && sp.ports.some(pt => pt.id === 'VCC')) {
+    if (powered(p.id)) return { text: 'ON (has power and ground)', cls: 'ok' };
+    const vcc = S.N.groupOf(p.id + '.VCC');
+    if (vcc.v9 || vcc.v12 || vcc.v18) return { text: 'OFF (wrong voltage: needs 3.3 V or 5 V)', cls: 'bad' };
+    return { text: 'OFF (no power or no ground)', cls: 'off' };
+  }
+  return { text: 'Passive (no power pin)', cls: 'off' };
+}
+function addStatusRow(){
+  if (!S.sel || S.sel.kind !== 'part') return;
+  const p = partById(S.sel.id); if (!p) return;
+  const s = partStatus(p);
+  const reset = `<div class="btnrow"><button id="ledResetBtn" ${p.p.burnt ? '' : 'disabled'}>${p.type === 'led' ? 'Reset LED (replace it)' : 'Reset part (replace it)'}</button></div>`;
+  const row = `<div class="lbl"><span>Status</span></div><div id="propStatus" style="font-weight:600;margin:4px 0 8px;color:${STATUS_COLOR[s.cls]}">${esc(s.text)}</div>${reset}`;
+  $('#pname').insertAdjacentHTML('afterend', row);
+  const rb = $('#ledResetBtn');
+  if (rb) rb.onclick = () => {
+    p.p.burnt = false;
+    logAct('PART RESET', nameOf(p));
+    renderScene(); renderProps();
+  };
+}
+// keeps the Status line live while the simulation runs
+function refreshStatus(){
+  const el = $('#propStatus');
+  if (!el || !S.sel || S.sel.kind !== 'part') return;
+  const p = partById(S.sel.id); if (!p) return;
+  const s = partStatus(p);
+  el.textContent = s.text;
+  el.style.color = STATUS_COLOR[s.cls];
+  const rb = $('#ledResetBtn');
+  if (rb) rb.disabled = !p.p.burnt;
+}
+
+// print screen: circuit design, sketch and console of each microcontroller, with the student's details
+function designSVG(){
+  const clone = $('#stage').cloneNode(true);
+  clone.removeAttribute('id');
+  clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  clone.querySelectorAll('[data-add],[data-del],rect[fill="url(#grid)"],pattern').forEach(n => n.remove());
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  [$('#layerParts'), $('#layerWires')].forEach(g => {
+    const b = g.getBBox();
+    if (b.width || b.height) { x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); x1 = Math.max(x1, b.x + b.width); y1 = Math.max(y1, b.y + b.height); }
+  });
+  if (x0 === Infinity) { x0 = -300; y0 = -150; x1 = 300; y1 = 150; }
+  const pad = 30;
+  clone.setAttribute('viewBox', [x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad].join(' '));
+  clone.setAttribute('width', '100%');
+  clone.style.cssText = 'width:100%;height:auto;border:1px solid #666;border-radius:6px';
+  const bg = document.createElementNS(NS, 'rect');
+  bg.setAttribute('x', x0 - pad); bg.setAttribute('y', y0 - pad);
+  bg.setAttribute('width', x1 - x0 + 2 * pad); bg.setAttribute('height', y1 - y0 + 2 * pad);
+  bg.setAttribute('fill', '#0a0f1d');
+  clone.insertBefore(bg, clone.firstChild);
+  return clone.outerHTML;
+}
+function buildPrintSheet(){
+  const now = new Date();
+  const boards = boardsOf();
+  const parts = S.parts.filter(p => !isBoard(p)).map(p => nameOf(p) + ' (' + SPEC[p.type].name + ')');
+  const warnings = WARNLOG.map(x => (x.error ? 'ERROR - ' : '') + x.at + ' - ' + x.text);
+  const meta = `<table class="ps-meta">
+    <tr><th>Name</th><td>${esc(SESSION.name)}</td><th>Reg. no.</th><td>${esc(SESSION.regno)}</td></tr>
+    <tr><th>Project title</th><td colspan="3">${esc(SESSION.project)}</td></tr>
+    <tr><th>Date</th><td>${stampDate(now)}</td><th>Time</th><td>${stampTime(now)}</td></tr>
+    <tr><th>Session started</th><td>${stampDate(SESSION.startedAt)} ${stampTime(SESSION.startedAt)}</td><th>Session stopped</th><td>${SESSION.endedAt ? stampDate(SESSION.endedAt) + ' ' + stampTime(SESSION.endedAt) : 'still running (printed ' + stampDate(now) + ' ' + stampTime(now) + ')'}</td></tr>
+    <tr><th>Microcontrollers</th><td>${boards.length}</td><th>Mode</th><td>${SESSION.testMode ? 'Test' : 'Normal'}</td></tr>
+    <tr><th>IP address</th><td colspan="3">${esc(SESSION.ip || 'not available')} <span class="ps-small">(public address seen by the web)</span></td></tr></table>`;
+  const design = `<section class="sheet-sec"><h2>1. Circuit design</h2>${designSVG()}
+    <p class="ps-small"><b>Parts:</b> ${esc(parts.join(', ') || 'none')}</p></section>`;
+  const warn = `<section class="sheet-sec"><h2>2. Electrical warnings</h2>${warnings.length
+    ? warnings.map(t => `<p class="ps-small">• ${esc(t)}</p>`).join('')
+    : '<p class="ps-small">No electrical warnings were recorded in this session.</p>'}</section>`;
+  const micro = boards.map((b, i) => {
+    const lines = S.serial.filter(l => !l.board || l.board === b.id);
+    const out = lines.length ? lines.map(l => '[' + l.time + 's] ' + l.text).join('\n') : '(no output)';
+    const kind = b.type === 'uno' ? 'Arduino UNO R4 WiFi' : 'ESP32 DevKit';
+    return `<section class="sheet-sec"><h2>${i + 3}. ${esc(nameOf(b))} (${esc(b.id)}) · ${kind}</h2>
+      <p class="ps-small"><b>Power at print time:</b> ${boardOn(b) ? 'ON' : 'OFF'}</p>
+      <p class="ps-small"><b>WiFi at print time:</b> ${esc(netStatus(b).text)}${netStatus(b).ok ? ' IP ' + esc(ipOf(b)) : ''}</p>
+      <h3>Sketch</h3><pre>${esc(b.p.code || '')}</pre>
+      <h3>Console (serial output, last 200 lines)</h3><pre>${esc(out)}</pre></section>`;
+  }).join('') || '<section class="sheet-sec"><p class="ps-small">No microcontroller in the design.</p></section>';
+  const logRows = ACTLOG.map(a => `<tr><td>${esc(a.at)}</td><td>${a.elapsed}</td><td>${esc(a.event)}</td><td class="pre">${esc(a.detail)}</td></tr>`).join('');
+  const logSec = `<section class="sheet-sec"><h2>${boards.length + 3}. Activity log</h2>${ACTLOG.length
+    ? `<table class="ps-log"><tr><th>Time</th><th>Elapsed (s)</th><th>Event</th><th>Detail</th></tr>${logRows}</table>`
+    : '<p class="ps-small">No activity recorded.</p>'}</section>`;
+  const foot = `<p class="ps-small ps-foot">${esc(SESSION.name)} · ${esc(SESSION.regno)} · printed ${stampDate(now)} ${stampTime(now)}</p>`;
+  return `<h1>IoT Live Simulator · Lab report</h1>${meta}${design}${warn}${micro}${logSec}${foot}`;
+}
+// ---- PDF report: built inside the page (A4 portrait), saved through the downloads permission ----
+const PDF = { W: 595, H: 842, M: 40 };
+function pdfText(s){
+  return String(s)
+    .replace(/→/g, '->').replace(/×/g, 'x').replace(/·/g, '-').replace(/⏎/g, '|')
+    .replace(/…/g, '...').replace(/•/g, '-').replace(/[^\x20-\x7E\n]/g, '?');
+}
+function pdfStr(s){ return s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)'); }
+function pdfWrap(text, size, font){
+  const cw = font === 'F3' ? 0.6 * size : 0.5 * size;
+  const max = Math.max(10, Math.floor((PDF.W - 2 * PDF.M) / cw));
+  const out = [];
+  pdfText(text).split('\n').forEach(line => {
+    if (!line.length) { out.push(''); return; }
+    for (let i = 0; i < line.length; i += max) out.push(line.slice(i, i + max));
+  });
+  return out;
+}
+function makePdfWriter(){
+  const pages = []; let ops = []; let y = PDF.H - PDF.M;
+  const api = {
+    newPage(){ pages.push(ops); ops = []; y = PDF.H - PDF.M; },
+    room(h){ if (y - h < PDF.M + 12) api.newPage(); },
+    line(text, font, size, gap){
+      pdfWrap(text, size, font).forEach(t => {
+        api.room(size + gap);
+        y -= size;
+        ops.push('BT /' + font + ' ' + size + ' Tf ' + PDF.M + ' ' + y.toFixed(1) + ' Td (' + pdfStr(t) + ') Tj ET');
+        y -= gap;
+      });
+    },
+    gap(h){ y -= h; },
+    image(w, h){
+      api.room(h + 8); y -= h;
+      ops.push('q ' + w.toFixed(1) + ' 0 0 ' + h.toFixed(1) + ' ' + PDF.M + ' ' + y.toFixed(1) + ' cm /Im1 Do Q');
+      y -= 8;
+    },
+    finish(){ pages.push(ops); return pages; }
+  };
+  return api;
+}
+function buildPdfPages(img){
+  const w = makePdfWriter(), now = new Date(), boards = boardsOf();
+  w.line('IoT Live Simulator - Lab report', 'F2', 16, 8);
+  [
+    ['Name', SESSION.name], ['Reg. no.', SESSION.regno], ['Project title', SESSION.project],
+    ['Mode', SESSION.testMode ? 'Test' : 'Normal'],
+    ['Session started', stampDate(SESSION.startedAt) + ' ' + stampTime(SESSION.startedAt)],
+    ['Session stopped', SESSION.endedAt ? stampDate(SESSION.endedAt) + ' ' + stampTime(SESSION.endedAt) : 'still running (printed ' + stampDate(now) + ' ' + stampTime(now) + ')'],
+    ['Printed', stampDate(now) + ' ' + stampTime(now)],
+    ['IP address', (SESSION.ip || 'not available') + ' (public address seen by the web)'],
+    ['Microcontrollers', String(boards.length)]
+  ].forEach(([k, v]) => w.line(k + ': ' + v, 'F1', 10, 4));
+  w.gap(8);
+  w.line('1. Circuit design', 'F2', 12, 6);
+  if (img) {
+    let W = 515, H = 515 * img.h / img.w;
+    if (H > 380) { H = 380; W = 380 * img.w / img.h; }
+    w.image(W, H);
+  } else w.line('(circuit picture not available in this view)', 'F1', 9, 4);
+  const partsTxt = S.parts.filter(p => !isBoard(p)).map(p => nameOf(p) + ' (' + SPEC[p.type].name + ')').join(', ') || 'none';
+  w.line('Parts: ' + partsTxt, 'F1', 9, 4);
+  w.gap(6);
+  w.line('2. Electrical warnings', 'F2', 12, 6);
+  if (WARNLOG.length) WARNLOG.forEach(x => w.line((x.error ? 'ERROR - ' : '') + x.at + ' - ' + x.text, 'F1', 9, 4));
+  else w.line('No electrical warnings were recorded in this session.', 'F1', 9, 4);
+  boards.forEach((b, i) => {
+    w.gap(6);
+    w.line((i + 3) + '. ' + nameOf(b) + ' (' + b.id + ') - ' + (b.type === 'uno' ? 'Arduino UNO R4 WiFi' : 'ESP32 DevKit'), 'F2', 12, 6);
+    w.line('Power at print time: ' + (boardOn(b) ? 'ON' : 'OFF'), 'F1', 9, 4);
+    w.line('Sketch:', 'F2', 9, 3);
+    w.line(b.p.code || '', 'F3', 7.5, 2);
+    w.line('Console (serial output, last 200 lines):', 'F2', 9, 3);
+    const lines = S.serial.filter(l => !l.board || l.board === b.id);
+    w.line(lines.length ? lines.map(l => '[' + l.time + 's] ' + l.text).join('\n') : '(no output)', 'F3', 7.5, 2);
+  });
+  S.parts.filter(p => SRV[p.type]).forEach(p => {
+    const b = brokerOf(p.id);
+    w.gap(6);
+    w.line(SRV[p.type].title + ': ' + nameOf(p), 'F2', 12, 6);
+    w.line('Network: ' + (netStatus(p).ok ? netStatus(p).text + ' IP ' + ipOf(p) : netStatus(p).text), 'F1', 9, 4);
+    w.line('Subscriptions: ' + (b.subs.map(s => s.filter).join(', ') || 'none'), 'F1', 9, 4);
+    (b.log.length ? b.log : ['(no messages)']).forEach(l => w.line(l, 'F3', 7, 2));
+  });
+  S.parts.filter(p => p.type === 'hotspot' || p.type === 'wifi').forEach(p => {
+    w.gap(4);
+    w.line((p.type === 'hotspot' ? 'Mobile hotspot: ' : 'WiFi module: ') + nameOf(p) + ' - ' + (p.type === 'hotspot' ? (p.p.on === 0 ? 'off' : 'on') + ', name ' + (p.p.ssid || '(none)') : wifiStatus(p)), 'F1', 9, 4);
+  });
+  w.gap(6);
+  w.line((boards.length + 3) + '. Activity log', 'F2', 12, 6);
+  if (!ACTLOG.length) w.line('No activity recorded.', 'F1', 9, 4);
+  ACTLOG.forEach(a => w.line(a.at + ' | ' + a.elapsed + 's | ' + a.event + ' | ' + a.detail, 'F3', 7, 2));
+  return w.finish();
+}
+// the circuit picture as JPEG bytes (drawn from the same SVG as the screen)
+function designJpeg(){
+  return new Promise(resolve => {
+    try {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = designSVG();
+      const svg = tmp.firstElementChild;
+      const vb = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+      const W = Math.min(1600, Math.round(vb[2] * 2)), H = Math.round(W * vb[3] / vb[2]);
+      svg.setAttribute('width', W); svg.setAttribute('height', H);
+      svg.removeAttribute('style');
+      const st = document.createElementNS(NS, 'style');
+      st.textContent = document.querySelector('style').textContent;
+      svg.insertBefore(st, svg.firstChild);
+      const xml = new XMLSerializer().serializeToString(svg);
+      const url = URL.createObjectURL(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }));
+      const im = new Image();
+      im.onload = () => {
+        const c = document.createElement('canvas'); c.width = W; c.height = H;
+        const ctx = c.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H);
+        ctx.drawImage(im, 0, 0, W, H);
+        URL.revokeObjectURL(url);
+        const bin = atob(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        resolve({ bytes, w: W, h: H });
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      im.src = url;
+    } catch (err) { resolve(null); }
+  });
+}
+// writes the PDF file bytes: fonts (Helvetica, Helvetica-Bold, Courier), one JPEG image, one content stream per page
+function assemblePdf(pages, img){
+  const P = pages.length, footer = pdfStr(pdfText(SESSION.name + ' | ' + SESSION.regno + ' | IoT Live Simulator'));
+  pages.forEach((ops, i) => ops.push('BT /F1 7 Tf ' + PDF.M + ' 22 Td (' + footer + ' | page ' + (i + 1) + ' of ' + P + ') Tj ET'));
+  const bodies = [];
+  bodies[1] = ['<< /Type /Catalog /Pages 2 0 R >>'];
+  const kids = pages.map((_, i) => (8 + 2 * i) + ' 0 R').join(' ');
+  bodies[2] = ['<< /Type /Pages /Kids [' + kids + '] /Count ' + P + ' >>'];
+  bodies[3] = ['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  bodies[4] = ['<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'];
+  bodies[5] = ['<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>'];
+  bodies[6] = img
+    ? ['<< /Type /XObject /Subtype /Image /Width ' + img.w + ' /Height ' + img.h + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + img.bytes.length + ' >>\nstream\n', img.bytes, '\nendstream']
+    : ['null'];
+  pages.forEach((ops, i) => {
+    const content = ops.join('\n');
+    bodies[7 + 2 * i] = ['<< /Length ' + content.length + ' >>\nstream\n' + content + '\nendstream'];
+    bodies[8 + 2 * i] = ['<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> /XObject << /Im1 6 0 R >> >> /Contents ' + (7 + 2 * i) + ' 0 R >>'];
+  });
+  const N = bodies.length - 1;
+  const out = []; let pos = 0; const offs = [];
+  const put = d => {
+    const b = typeof d === 'string' ? Uint8Array.from(d, c => c.charCodeAt(0) & 255) : d;
+    out.push(b); pos += b.length;
+  };
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  for (let k = 1; k <= N; k++) {
+    offs[k] = pos;
+    put(k + ' 0 obj\n');
+    bodies[k].forEach(put);
+    put('\nendobj\n');
+  }
+  const xrefPos = pos;
+  let x = 'xref\n0 ' + (N + 1) + '\n0000000000 65535 f \n';
+  for (let k = 1; k <= N; k++) x += String(offs[k]).padStart(10, '0') + ' 00000 n \n';
+  x += 'trailer\n<< /Size ' + (N + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefPos + '\n%%EOF\n';
+  put(x);
+  let total = 0; out.forEach(b => { total += b.length; });
+  const all = new Uint8Array(total);
+  let o = 0; out.forEach(b => { all.set(b, o); o += b.length; });
+  return all;
+}
+// Print report: one click builds the PDF, saves it, and logs the result
+async function printScreen(){
+  if (!SESSION.started) return;
+  logAct('PRINT REPORT', boardsOf().length + ' microcontroller(s), ' + S.serial.length + ' console lines, ' + ACTLOG.length + ' log entries');
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (err) { dl = null; }
+  if (!dl) { logAct('REPORT SAVE UNAVAILABLE', 'file saving is not available in this view'); return; }
+  try {
+    const img = await designJpeg();
+    const pages = buildPdfPages(img);
+    const bytes = assemblePdf(pages, img);
+    const r = await dl.save({ filename: 'IoT-Live-Simulator-report_' + (SESSION.regno || 'student').replace(/[^A-Za-z0-9_-]/g, '') + '.pdf', data: bytes });
+    logAct('REPORT PDF SAVED', r.status + ' · ' + pages.length + ' page(s)');
+  } catch (err) {
+    logAct('REPORT SAVE NOT DONE', String((err && err.code) || (err && err.message) || 'declined'));
+  }
+}
+$('#printBtn').onclick = printScreen;
+
+// the same report as a standalone HTML file: open it in a browser and choose Print > Save as PDF
+function reportHTML(){
+  const css = document.querySelector('style') ? document.querySelector('style').textContent : '';
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>IoT Live Simulator report</title><style>' + css +
+    '\n#printSheet{display:block !important;padding:16px}\nbody{background:#fff;color:#000;margin:0}\n</style></head><body><div id="printSheet">' +
+    buildPrintSheet() + '</div><script>window.addEventListener("load",function(){setTimeout(function(){window.print();},400);});<\/script></body></html>';
+}
+async function saveReport(){
+  if (!SESSION.started) return false;
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (err) { dl = null; }
+  if (!dl) { logAct('REPORT SAVE UNAVAILABLE', 'file saving is not available in this view'); return false; }
+  try {
+    const r = await dl.save({ filename: 'IoT-Live-Simulator-report_' + (SESSION.regno || 'student').replace(/[^A-Za-z0-9_-]/g, '') + '.html', data: reportHTML() });
+    logAct('REPORT SAVED', r.status);
+    return true;
+  } catch (err) {
+    logAct('REPORT SAVE NOT DONE', String((err && err.code) || 'declined'));
+    return false;
+  }
+}
+
+// activity log as a CSV file
+async function saveLog(){
+  const rows = [['Time', 'Elapsed (s)', 'Event', 'Detail']].concat(ACTLOG.map(a => [a.at, a.elapsed, a.event, a.detail]));
+  const csv = rows.map(r => r.map(c => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
+  const filename = 'activity-log_' + (SESSION.regno || 'student').replace(/[^A-Za-z0-9_-]/g, '') + '.csv';
+  let dl = null;
+  try { dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch (err) { dl = null; }
+  if (!dl) { logAct('LOG SAVE UNAVAILABLE', 'file saving is not available in this view'); return; }
+  try {
+    const r = await dl.save({ filename, data: csv });
+    logAct('LOG SAVED', r.status + ' · ' + ACTLOG.length + ' entries');
+  } catch (err) {
+    logAct('LOG SAVE NOT DONE', String((err && err.code) || 'declined'));
+  }
+}
+$('#logCsvBtn').onclick = saveLog;
+
+// exit: ask first, and also ask when the browser tab is closed
+$('#exitBtn').onclick = () => { $('#exitModal').hidden = false; logAct('EXIT REQUESTED', ''); };
+$('#exitNo').onclick = () => { $('#exitModal').hidden = true; logAct('EXIT CANCELLED', 'kept working'); };
+$('#exitYes').onclick = () => {
+  logAct('EXIT CONFIRMED', '');
+  SESSION.ended = true;
+  SESSION.endedAt = new Date();
+  $('#exitModal').hidden = true;
+  const mins = Math.round((new Date() - SESSION.startedAt) / 60000);
+  $('#endSummary').textContent = SESSION.name + ' (' + SESSION.regno + ') · ' + SESSION.project + ' · ' + mins + ' min · ' + ACTLOG.length + ' log entries';
+  $('#ended').hidden = false;
+};
+$('#newSessionBtn').onclick = () => location.reload();
+// F5, Ctrl+R and Cmd+R: ask in the lab first
+document.addEventListener('keydown', e => {
+  const reload = e.key === 'F5' || ((e.ctrlKey || e.metaKey) && (e.key === 'r' || e.key === 'R'));
+  if (!reload || !SESSION.started || SESSION.ended) return;
+  e.preventDefault();
+  $('#reloadModal').hidden = false;
+}, true);
+$('#reloadNo').onclick = () => { $('#reloadModal').hidden = true; logAct('REFRESH CANCELLED', 'kept working'); };
+$('#reloadYes').onclick = () => {
+  logAct('REFRESH CONFIRMED', '');
+  SESSION.ended = true;          // so the browser's own close prompt is not shown a second time
+  location.reload();
+};
+if (typeof window !== 'undefined' && window.addEventListener) window.addEventListener('beforeunload', e => {
+  if (SESSION.started && !SESSION.ended) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ============================================================================
+// 10. START
+// ============================================================================
+const espP = defaultParams('esp'); espP.name = 'ESP32 1';
+S.parts = [{ id: 'esp', type: 'esp', x: 380, y: 40, p: espP }];
+boardsOf().forEach(b => compileSketch(b.id));
+setActive('esp');
+renderPalette();
+setZoom(1);
+renderScene();
+renderProps();
+lastSnap = JSON.stringify(circuit());
+setInterval(() => tick(50 * S.speed), 50);
+setInterval(checkpoint, 250);
+
+</script>
+</body>
+</html>
